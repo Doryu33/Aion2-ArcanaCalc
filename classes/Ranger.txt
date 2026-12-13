@@ -1,0 +1,28 @@
+Parchment:
+- Active: Snipe
+- Active: Snare Shot
+- Active: Drill Dart
+- Active: Burst Arrow
+- Active: Explosion Trap
+- Active: Tempest Shot
+Compass:
+- Active: Deadshot
+- Active: Gale Arrow
+- Active: Marking Shot
+- Active: Suppressing Arrow
+- Active: Arrow Scattershot
+- Active: Defiance
+Bell:
+- Passive: Vigilant Eye
+- Passive: Wind Vigor
+- Passive: Hunter's Resolve
+- Passive: Rooting Eye
+- Passive: Revitalization Contract
+Mirror:
+- Passive: Concentrated Fire
+- Passive: Focused Eye
+- Passive: Unyielding Resolve
+- Passive: Melee Fire
+- Passive: Hunter's Soul
+Chalice: all
+Scales: all

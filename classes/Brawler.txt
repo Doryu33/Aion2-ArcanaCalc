@@ -1,0 +1,28 @@
+Parchment:
+- Active: Rampage
+- Active: Chain Fist
+- Active: Sweeping Kick
+- Active: Exploding Fist
+- Active: Ascending Blow
+- Active: Flurry
+Compass:
+- Active: Shoulder Tackle
+- Active: Defiance
+- Active: Ground Smash
+- Active: Roundhouse
+- Active: Whirlwind
+- Active: Typhoon Flurry
+Bell:
+- Passive: Mental Conversion
+- Passive: Shatter Frontline
+- Passive: Rampage Boost
+- Passive: Impact Blow
+- Passive: Revitalization Contract
+Mirror:
+- Passive: Hold the Line
+- Passive: Dominance
+- Passive: Impact Hit
+- Passive: Massive Rage
+- Passive: Lightweight
+Chalice: all
+Scales: all

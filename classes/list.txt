@@ -1,0 +1,9 @@
+Gladiator
+Templar
+Assassin
+Ranger
+Sorcerer
+Spiritmaster
+Cleric
+Chanter
+Brawler

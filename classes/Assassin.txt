@@ -1,0 +1,28 @@
+Parchment:
+- Active: Heart Gore
+- Active: Quick Slice
+- Active: Shadowstrike
+- Active: Whirlwind Slice
+- Active: Shadow Fall
+- Active: Insignia Explosion
+Compass:
+- Active: Ambush
+- Active: Savage Roar
+- Active: Infiltrate
+- Active: Flash Slice
+- Active: Storm Rampage
+- Active: Defiance
+Bell:
+- Passive: Heightened Sixth Sense
+- Passive: Apply Poison
+- Passive: Assault Stance
+- Passive: Ambush Stance
+- Passive: Revitalization Contract
+Mirror:
+- Passive: Exploit Weakness
+- Passive: Rear Smite
+- Passive: Impact Hit
+- Passive: Defense Break
+- Passive: Determination
+Chalice: all
+Scales: all

@@ -1,0 +1,28 @@
+Parchment:
+- Active: Vicious Strike
+- Active: Poach
+- Active: Annihilate
+- Active: Judgment
+- Active: Debilitating Smash
+- Active: Punishment
+Compass:
+- Active: Pummel
+- Active: Shield Smite
+- Active: Shield Rush
+- Active: Warding Strike
+- Active: Flash Rampage
+- Active: Defiance
+Bell:
+- Passive: Enhance Health
+- Passive: Punishing Benediction
+- Passive: Guarding Seal
+- Passive: Insulting Roar
+- Passive: Fury
+Mirror:
+- Passive: Warding Shield
+- Passive: Ironclad Defense
+- Passive: Impact Hit
+- Passive: Survival Willpower
+- Passive: Block Pain
+Chalice: all
+Scales: all

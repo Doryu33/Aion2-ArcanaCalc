@@ -1,0 +1,28 @@
+Parchment:
+- Active: Elemental Fusion
+- Active: Summon: Fire Spirit
+- Active: Cold Shock
+- Active: Jointstrike: Curse
+- Active: Summon: Earth Spirit
+- Active: Dimensional Control
+Compass:
+- Active: Combustion
+- Active: Summon: Water Spirit
+- Active: Soul's Cry
+- Active: Summon: Wind Spirit
+- Active: Rapid Scattershot
+- Active: Defiance
+Bell:
+- Passive: Spirit Strike
+- Passive: Spirit's Descent
+- Passive: Spirit Revitalization
+- Passive: Spirit Communion
+- Passive: Element Unification
+Mirror:
+- Passive: Spirit Protection
+- Passive: Corrode
+- Passive: Mental Focus
+- Passive: Consecutive Countercurrent
+- Passive: Revitalization Contract
+Chalice: all
+Scales: all

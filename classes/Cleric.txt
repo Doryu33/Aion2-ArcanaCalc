@@ -1,0 +1,28 @@
+Parchment:
+- Active: Condemnation
+- Active: Bolt
+- Active: Earth's Retribution
+- Active: Debilitating Mark
+- Active: Chain of Torment
+- Active: Radiant Recovery
+Compass:
+- Active: Divine Aura
+- Active: Judgment Thunder
+- Active: Light of Regeneration
+- Active: Healing Light
+- Active: Lightning Strike Scattershot
+- Active: Defiance
+Bell:
+- Passive: Warm Benediction
+- Passive: Empyrean Lord's Grace
+- Passive: Immortal Veil
+- Passive: Prayer of Concentration
+- Passive: Survival Willpower
+Mirror:
+- Passive: Empyrean Lords' Benediction
+- Passive: Healing Enhancement
+- Passive: Heal Block
+- Passive: Radiant Benediction
+- Passive: Earth's Grace
+Chalice: all
+Scales: all

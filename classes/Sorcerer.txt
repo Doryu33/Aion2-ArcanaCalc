@@ -1,0 +1,28 @@
+Parchment:
+- Active: Firestorm
+- Active: Blaze
+- Active: Wish of Concentration
+- Active: Flame Arrow
+- Active: Frost Burst
+- Active: Hellfire
+Compass:
+- Active: Ice Chain
+- Active: Bittercold Wind
+- Active: Frost
+- Active: Winter's Shackles
+- Active: Flame Scattershot
+- Active: Defiance
+Bell:
+- Passive: Fire Mark
+- Passive: Cold Snap
+- Passive: Robe of Cold
+- Passive: Grace of Resistance
+- Passive: Revitalization Contract
+Mirror:
+- Passive: Robe of Earth
+- Passive: Robe of Flame
+- Passive: Absorb Essence
+- Passive: Grace of Enhancement
+- Passive: Vitality Evaporation
+Chalice: all
+Scales: all

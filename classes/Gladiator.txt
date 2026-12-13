@@ -1,0 +1,28 @@
+Parchment:
+- Active: Overhead Slam
+- Active: Keen Strike
+- Active: Leaping Slam
+- Active: Ankle Slice
+- Active: Aerial Snare
+- Active: Ruinous Blow
+Compass:
+- Active: Rending Blow
+- Active: Mocking Blade
+- Active: Rush Strike
+- Active: Crushing Wave
+- Active: Sword Aura Rampage
+- Active: Defiance
+Bell:
+- Passive: Survival Stance
+- Passive: Blood Absorption
+- Passive: Attack Preparation
+- Passive: Destructive Impulse
+- Passive: Survival Willpower
+Mirror:
+- Passive: Protection Armor
+- Passive: Identify Weakness
+- Passive: Impact Hit
+- Passive: Experienced Counterstrike
+- Passive: Murderous Burst
+Chalice: all
+Scales: all

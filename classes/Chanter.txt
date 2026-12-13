@@ -1,0 +1,28 @@
+Parchment:
+- Active: Dark Crush
+- Active: Onslaught
+- Active: Rushing Smash
+- Active: Wave Blow
+- Active: Heat Wave Blow
+- Active: Spinning Strike
+Compass:
+- Active: Incandescent Blow
+- Active: Impactful Crush
+- Active: Tremor Crush
+- Active: Recuperation
+- Active: Gust Rampage
+- Active: Defiance
+Bell:
+- Passive: Blessing of Life
+- Passive: Protection Circle
+- Passive: Attack Preparation
+- Passive: Raging Spell
+- Passive: Survival Willpower
+Mirror:
+- Passive: Crossguard
+- Passive: Inspiring Spell
+- Passive: Impact Hit
+- Passive: Earth's Promise
+- Passive: Wind's Promise
+Chalice: all
+Scales: all

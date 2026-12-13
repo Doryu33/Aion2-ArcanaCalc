@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcana Calculator</title>
+<style>
+  :root { --bg:#14161c; --panel:#1d2029; --line:#2d3140; --txt:#e6e8ee; --mut:#8b90a0; --acc:#d9a441; --ok:#5fbf7f; --bad:#e06464; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:16px; grid-template-columns: 1fr 1fr; }
+  h1 { grid-column:1/-1; margin:0; font-size:22px; } h1 span { color:var(--acc); }
+  h2 { margin:0 0 10px; font-size:16px; color:var(--acc); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .full { grid-column:1/-1; }
+  .row { display:flex; align-items:center; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .seg { display:flex; } .seg button { min-width:42px; }
+  button { background:#262a36; color:var(--txt); border:1px solid var(--line); padding:4px 10px; cursor:pointer; font:inherit; }
+  .seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; }
+  button.on { background:var(--acc); color:#1a1a1a; border-color:var(--acc); font-weight:600; }
+  button:hover:not(.on) { background:#313646; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border-radius:14px; padding:3px 12px; }
+  ol { margin:8px 0 0; padding-left:22px; } ol li { padding:3px 0; }
+  ol li button { padding:0 7px; margin-left:4px; border-radius:5px; font-size:13px; }
+  .mut { color:var(--mut); font-size:13px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:500; font-size:13px; }
+  .free { color:var(--mut); font-style:italic; }
+  .ou { font-size:11px; margin:1px 0; }
+  .row { gap:12px; }
+  .stat { font-size:12px; color:var(--mut); font-weight:400; }
+  .chip .stat { display:block; font-size:11px; }
+  .eff { font-size:12px; color:var(--mut); margin-top:2px; }
+  .eff b { color:var(--mut); } .eff.act, .eff.act b { color:var(--acc); }
+  ul.bonus { margin:0; padding-left:20px; } ul.bonus li { padding:2px 0; }
+  .tag { font-size:11px; color:var(--acc); border:1px solid var(--acc); border-radius:8px; padding:0 6px; margin-left:4px; }
+  .prio { color:var(--acc); font-weight:600; }
+  .status { padding:8px 10px; border-radius:6px; margin-bottom:10px; }
+  .status.ok { background:#1f3a2a; color:var(--ok); } .status.bad { background:#3d2222; color:var(--bad); }
+  .nav { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  textarea { width:100%; height:260px; background:#11131a; color:var(--txt); border:1px solid var(--line); border-radius:6px; font:13px/1.4 monospace; padding:8px; }
+  details summary { cursor:pointer; color:var(--mut); }
+  .tabs { grid-column:1/-1; display:flex; gap:6px; }
+  .tabs button { border-radius:8px; padding:6px 14px; }
+  .pane { grid-column:1/-1; display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+  .pane[hidden] { display:none; }
+  #pane-skills { align-items:start; }
+  .acards { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+  .acard { width:92px; text-align:center; font-size:12px; }
+  .aimg { position:relative; width:92px; height:140px; }
+  .aimg img { position:absolute; inset:7% 8%; width:84%; height:86%; object-fit:cover; border-radius:6px; }
+  .aimg img.adeco { inset:0; width:100%; height:100%; object-fit:fill; border-radius:0; pointer-events:none; }
+  .acard.isfree .aimg img:not(.adeco) { filter:grayscale(1) brightness(.45); }
+  .aname { font-weight:600; margin-top:4px; }
+  .aset { color:var(--acc); }
+  .adiv { color:var(--mut); font-size:11px; }
+  img.ic { width:20px; height:20px; vertical-align:-5px; border-radius:4px; margin-right:5px; }
+  .chip img.ic { vertical-align:-4px; }
+  .clsbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .clsbar h2 { margin:0; }
+  .clsbar #clsInfo:empty { display:none; }
+  select { background:#262a36; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font:inherit; }
+  ol li select { padding:0 4px; margin-left:6px; font-size:13px; }
+  .skgrp { margin-bottom:8px; } .skgrp .mut { margin-bottom:4px; }
+  .lines { display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .lv { display:inline-block; min-width:26px; text-align:center; border-radius:5px; background:#262a36; margin-right:4px; font-size:13px; }
+  .lv.hi { background:var(--acc); color:#1a1a1a; font-weight:600; }
+  .ko { color:var(--bad); } .okc { color:var(--ok); }
+    main { gap:18px; padding:24px 20px 40px; }
+  h1 { text-align:center; font-size:24px; }
+  .tabs { justify-content:center; }
+  section { padding:18px 20px; }
+  h2 { margin:0 0 14px; }
+  .pane { gap:18px; }
+
+    .row { display:grid; grid-template-columns:1fr 132px; align-items:center; gap:16px; padding:10px 0; }
+  .seg { display:grid; grid-template-columns:repeat(3, 1fr); }
+  .seg button { min-width:0; padding:5px 0; text-align:center; }
+
+    .chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  .chip { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+          min-height:46px; padding:5px 8px; border-radius:10px; text-align:center; line-height:1.25; }
+  .chip .ttl { display:flex; align-items:center; justify-content:center; }
+  .chip .stat { display:block; font-size:11px; }
+  #skPool .chips { grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); }
+  .skgrp { margin-bottom:12px; } .skgrp > .mut { margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em; font-size:11px; }
+
+    ol.plist { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:4px; }
+  ol.plist li { display:grid; grid-template-columns:26px 1fr auto; align-items:center; gap:8px;
+                padding:5px 8px; border-radius:8px; background:#232633; }
+  .pnum { color:var(--mut); font-size:13px; text-align:right; }
+  .pname { display:flex; align-items:center; gap:6px; min-width:0; }
+  .pname .stat { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pctl { display:flex; align-items:center; gap:4px; }
+  .pctl button { width:28px; height:26px; padding:0; border-radius:6px; font-size:13px; margin:0; }
+  .pctl select { width:84px; margin:0; padding:2px 4px; font-size:13px; }
+  .pctl select + select { margin-right:6px; }
+
+    table { table-layout:fixed; }
+  th, td { padding:9px 10px; vertical-align:middle; }
+  #result col.c1 { width:22%; } #result col.c2 { width:48%; } #result col.c3 { width:30%; }
+  #skResult col.c1 { width:120px; }
+
+    .lines { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px 12px; }
+  .lines > span { display:flex; align-items:center; min-width:0; white-space:nowrap; }
+  .lines > span b, .lines > span .free { overflow:hidden; text-overflow:ellipsis; }
+  .lv { flex:none; min-width:28px; margin-right:6px; }
+  img.ic { flex:none; vertical-align:middle; }
+
+    .kv { display:grid; grid-template-columns:minmax(180px, max-content) 1fr; gap:6px 16px; margin:0; padding:0; list-style:none; }
+  .kv > li { display:contents; }
+  .kv .k { display:flex; align-items:center; font-weight:600; }
+  .kv .v { align-self:center; }
+  .sumgrid { grid-template-columns:minmax(200px, max-content) 60px 1fr; }
+  .status { margin-bottom:16px; padding:10px 12px; }
+  h2.sub { margin:22px 0 10px; }
+  .altline { text-align:center; margin:0 0 14px; }
+  .nav { justify-content:center; margin:0 0 14px; }
+  .navtxt { display:inline-block; min-width:290px; text-align:center; font-variant-numeric:tabular-nums; }
+  .dline { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .note { margin-top:12px; text-align:center; }
+
+    .acards { display:grid; grid-template-columns:repeat(auto-fit, minmax(86px, 1fr)); gap:12px 10px; justify-items:center; margin-top:22px; padding-top:18px; }
+  .acard { width:100%; max-width:100px; display:flex; flex-direction:column; align-items:center; }
+  .aimg { width:100%; height:auto; aspect-ratio:336 / 512; }
+  .aname, .aset, .adiv { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .clsbar { display:grid; grid-template-columns:auto 180px 1fr; align-items:center; gap:16px; }
+  .clsbar select { width:100%; }
+  .clsbar #clsInfo { grid-column:1/-1; }
+
+  @media (max-width:800px) {
+    main, .pane { grid-template-columns:1fr; }
+    .lines { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .clsbar { grid-template-columns:auto 1fr; } .clsbar > span { grid-column:1/-1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>Arcana</span> Calculator</h1>
+  <nav class="tabs">
+    <button data-tab="sets">Sets &amp; Deities</button>
+    <button data-tab="skills">Skills (enchantment)</button>
+  </nav>
+
+  <div class="pane" id="pane-sets">
+  <section>
+    <h2>1. Wanted sets</h2>
+    <div id="sets"></div>
+    <p class="mut" id="setTotal"></p>
+  </section>
+
+  <section>
+    <h2>2. Deity priority</h2>
+    <div class="mut">Click to add, in order of importance:</div>
+    <div class="chips" id="divPool" style="margin-top:8px"></div>
+    <ol id="divPrio" class="plist"></ol>
+    <p class="mut" id="divHint"></p>
+  </section>
+
+  <section class="full">
+    <h2>3. Result</h2>
+    <div id="result"></div>
+  </section>
+  </div>
+
+  <div class="pane" id="pane-skills" hidden>
+  <section class="full clsbar">
+    <h2>1. Class</h2>
+    <select id="clsSel"></select>
+    <span class="mut">+5 card: 4 distinct skills at +1, plus 5 levels to spread (+4 max per line), i.e. 9 levels. A skill's level = the sum over all cards.</span>
+    <div id="clsInfo" class="mut"></div>
+  </section>
+
+  <section class="full">
+    <h2>2. Skill priority</h2>
+    <div class="mut">Click to add, in order of importance. Minimum levels are met first; each skill then goes as high as possible, up to its max.</div>
+    <div id="skPool" style="margin-top:8px"></div>
+    <ol id="skPrio" class="plist"></ol>
+  </section>
+
+  <section class="full">
+    <h2>3. Enchantment plan</h2>
+    <div id="skResult"></div>
+  </section>
+  </div>
+</main>
+
+<script>
+
+let DATA = null;
+const state = JSON.parse(localStorage.getItem('arcana-state') || '{"req":{},"prio":[]}');
+const save = () => localStorage.setItem('arcana-state', JSON.stringify(state));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function parse(text) {
+  const warnings = [];
+  let divinities = [], sets = [], cards = [], cur = null, inEffects = false, inStats = false;
+  const effectsRaw = [], statsRaw = [];
+  const splitList = (s, sep) => s.split(sep).map(x => x.trim()).filter(Boolean);
+  text.split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.trim();
+    if (!line) return;
+    if (line.startsWith('-') && inEffects) {
+      const m = line.slice(1).trim().match(/^(.+?)\s*x\s*([24])\s*:\s*(.+)$/i);
+      if (m) effectsRaw.push([m[1].trim(), +m[2], m[3].trim()]);
+      else warnings.push(`Line ${n+1}: unreadable effect (expected "- Set x2: description").`);
+      return;
+    }
+    if (line.startsWith('-') && inStats) {
+      const body = line.slice(1).trim(), ci = body.indexOf(':');
+      if (ci > 0) statsRaw.push([body.slice(0, ci).trim(), body.slice(ci + 1).trim()]);
+      else warnings.push(`Line ${n+1}: unreadable stat (expected "- Deity: stats").`);
+      return;
+    }
+    if (line.startsWith('-')) {
+      if (!cur) { warnings.push(`Line ${n+1} ignored (no card before it).`); return; }
+      const body = line.slice(1).trim(), ci = body.indexOf(':');
+      const divs = ci >= 0 ? splitList(body.slice(0, ci), '+') : [];
+      const ss = splitList(ci >= 0 ? body.slice(ci + 1) : body, '/');
+      cur.variants.push({ divs, sets: ss });
+    } else {
+      const ci = line.indexOf(':');
+      if (ci < 0) { warnings.push(`Line ${n+1} ignored: "${line}"`); return; }
+      const key = line.slice(0, ci).trim(), rest = line.slice(ci + 1).trim();
+      inEffects = inStats = false;
+      if (/^(set )?effects?$/i.test(key)) { inEffects = true; cur = null; }
+      else if (/^deity stats$/i.test(key)) { inStats = true; cur = null; }
+      else if (/^deities$/i.test(key)) divinities = splitList(rest, ',');
+      else if (/^sets?$/i.test(key)) sets = splitList(rest, ',');
+      else { cur = { name: key, variants: [] }; cards.push(cur); }
+    }
+  });
+  const canon = (list, name, kind) => {
+    const f = list.find(x => x.toLowerCase() === name.toLowerCase());
+    if (f) return f;
+    warnings.push(`Unknown ${kind}: "${name}" (added anyway)`);
+    list.push(name); return name;
+  };
+  cards.forEach(c => c.variants.forEach(v => {
+    v.divs = v.divs.map(d => canon(divinities, d, 'deity'));
+    v.sets = v.sets.map(s => canon(sets, s, 'set'));
+  }));
+  const effects = {};
+  effectsRaw.forEach(([s, q, txt]) => {
+    const name = canon(sets, s, 'set');
+    (effects[name] = effects[name] || {})[q] = txt;
+  });
+  const divStats = {};
+  statsRaw.forEach(([d, txt]) => divStats[canon(divinities, d, 'deity')] = txt);
+  return { divinities, sets, cards, effects, divStats, warnings };
+}
+
+function solve(data, req, prio) {
+  const cards = data.cards, n = cards.length;
+  const BASE = 2 * n + 1;
+  const w = {}; prio.forEach((d, i) => w[d] = Math.pow(BASE, prio.length - 1 - i));
+  const vScore = v => v.divs.reduce((s, d) => s + (w[d] || 0), 0);
+
+  const opts = cards.map(c => {
+    const o = [];
+    c.variants.forEach(v => v.sets.forEach(s => { if (req[s]) o.push({ v, set: s, score: vScore(v) }); }));
+    return o.sort((a, b) => b.score - a.score);
+  });
+  const free = cards.map(c => {
+    const best = c.variants.length ? Math.max(...c.variants.map(vScore)) : 0;
+    return { score: best, variants: c.variants.filter(v => vScore(v) === best) };
+  });
+  const ub = new Array(n + 1).fill(0);
+  for (let i = n - 1; i >= 0; i--)
+    ub[i] = ub[i + 1] + Math.max(free[i].score, ...opts[i].map(o => o.score), 0);
+
+  const need = { ...req };
+  let remain = Object.values(req).reduce((a, b) => a + b, 0);
+  let best = -1, sols = [];
+  const pick = [];
+  const MAX_SOLS = 20000;
+
+  (function dfs(i, score) {
+    if (remain > n - i) return;
+    if (score + ub[i] < best) return;
+    if (i === n) {
+      if (score > best) { best = score; sols = []; }
+      if (sols.length < MAX_SOLS) sols.push(pick.slice());
+      return;
+    }
+    for (const o of opts[i]) {
+      if (!need[o.set]) continue;
+      need[o.set]--; remain--; pick[i] = o;
+      dfs(i + 1, score + o.score);
+      need[o.set]++; remain++;
+    }
+    pick[i] = null;
+    dfs(i + 1, score + free[i].score);
+  })(0, 0);
+
+  const avail = {};
+  Object.keys(req).forEach(s => avail[s] = cards.filter(c => c.variants.some(v => v.sets.includes(s))).length);
+  return { sols, free, avail };
+}
+
+function renderSets() {
+  const total = Object.values(state.req).reduce((a, b) => a + b, 0);
+  $('sets').innerHTML = DATA.sets.map(s => {
+    const q = state.req[s] || 0, eff = DATA.effects[s] || {};
+    const effHtml = [2, 4].filter(t => eff[t]).map(t =>
+      `<div class="eff ${q >= t ? 'act' : ''}"><b>x${t}</b> ${esc(eff[t])}</div>`).join('');
+    return `<div class="row"><div><div>${esc(s)}</div>${effHtml}</div><div class="seg">${[0,2,4].map(v =>
+      `<button class="${q===v?'on':''}" data-set="${esc(s)}" data-q="${v}">${v ? 'x'+v : '—'}</button>`).join('')}</div></div>`;
+  }).join('');
+  $('setTotal').textContent = `${total} card(s) requested out of ${DATA.cards.length} available.`;
+}
+
+const statHtml = d => DATA.divStats[d] ? ` <span class="stat">(${esc(DATA.divStats[d])})</span>` : '';
+
+function renderDivs() {
+  $('divPool').innerHTML = DATA.divinities.filter(d => !state.prio.includes(d))
+    .map(d => `<button class="chip" data-add="${esc(d)}"><span class="ttl">${esc(d)}</span>${DATA.divStats[d] ? `<span class="stat">${esc(DATA.divStats[d])}</span>` : ''}</button>`).join('') || '<span class="mut">All added.</span>';
+  $('divPrio').innerHTML = state.prio.map((d, i) =>
+    `<li><span class="pnum">${i + 1}.</span><span class="pname"><b>${esc(d)}</b>${statHtml(d)}</span><span class="pctl"><button data-up="${i}">↑</button><button data-down="${i}">↓</button><button data-rm="${i}">✕</button></span></li>`).join('');
+  $('divHint').textContent = state.prio.length ? 'The 1st deity outweighs all the following ones, and so on.' : 'No priority: any valid assignment.';
+}
+
+let solIdx = 0, lastRes = null, showAlt = false;
+function renderResult() {
+  const req = {}; Object.entries(state.req).forEach(([s, q]) => { if (q && DATA.sets.includes(s)) req[s] = q; });
+  if (!Object.keys(req).length) { $('result').innerHTML = '<p class="mut">Pick at least one set.</p>'; return; }
+  const res = lastRes = solve(DATA, req, state.prio);
+  if (!res.sols.length) {
+    const why = Object.entries(req).filter(([s, q]) => res.avail[s] < q).map(([s, q]) => `${s}: only ${res.avail[s]} card(s) can carry it, x${q} needed`);
+    $('result').innerHTML = `<div class="status bad">Impossible with one card of each type.${why.length ? '<br>' + why.map(esc).join('<br>') : '<br>The wanted sets compete for the same cards.'}</div>`;
+    return;
+  }
+  const prio = new Set(state.prio);
+  const divHtml = divs => divs.length ? divs.map(d => `<span class="dline"><span class="${prio.has(d)?'prio':''}">${esc(d)}</span>${statHtml(d)}</span>`).join('') : '—';
+  const OU = '<div class="mut ou">or</div>';
+
+  const counts = {};
+  res.sols[0].forEach((p, i) => {
+    const fv = res.free[i].variants;
+    (p ? p.v.divs : fv.length === 1 ? fv[0].divs : []).forEach(d => counts[d] = (counts[d] || 0) + 1);
+  });
+
+  const bySig = new Map();
+  DATA.cards.forEach((c, i) => {
+    const sig = JSON.stringify(c.variants);
+    if (!bySig.has(sig)) bySig.set(sig, []);
+    bySig.get(sig).push(i);
+  });
+  const positions = [...bySig.values()].sort((a, b) => a[0] - b[0]);
+  const cardKey = (p) => p ? JSON.stringify([p.v.divs, p.set]) : 'free';
+  const posKey = (sol, idxs) => idxs.map(i => cardKey(sol[i])).sort().join(';');
+
+  const seen = new Set();
+  let items = [];
+  res.sols.forEach(sol => {
+    const keys = positions.map(idxs => posKey(sol, idxs));
+    const k = keys.join('|');
+    if (!seen.has(k)) { seen.add(k); items.push(keys.map(x => new Set([x]))); }
+  });
+  const same = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+  let merged = true;
+  while (merged) {
+    merged = false;
+    outer: for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+      const diff = positions.map((_, p) => p).filter(p => !same(items[a][p], items[b][p]));
+      if (diff.length === 1) {
+        items[b][diff[0]].forEach(x => items[a][diff[0]].add(x));
+        items.splice(b, 1); merged = true; break outer;
+      }
+    }
+  }
+  lastRes = items;
+  if (solIdx >= items.length) solIdx = 0;
+  const item = items[solIdx];
+
+  const singleCells = (i, key) => {
+    if (key === 'free') {
+      const fv = res.free[i].variants;
+      return [fv.length ? fv.map(v => divHtml(v.divs)).join(' <span class="mut">or</span> ') : '—', '<span class="free">free (any set)</span>'];
+    }
+    const [divs, set] = JSON.parse(key);
+    return [divHtml(divs), `<b>${esc(set)}</b>`];
+  };
+  const groupCell = key => {
+    const n = {};
+    key.split(';').forEach(k => n[k] = (n[k] || 0) + 1);
+    return Object.entries(n).map(([k, c]) => {
+      if (k === 'free') return `<span class="free">free ×${c}</span>`;
+      const [divs, set] = JSON.parse(k);
+      return `${divs.length ? divHtml(divs) + ' ' : ''}<b>${esc(set)}</b> ×${c}`;
+    }).join(' · ');
+  };
+  const rows = positions.map((idxs, p) => {
+    const keys = [...item[p]];
+    const name = idxs.map(i => esc(DATA.cards[i].name)).join(' / ');
+    const choice = keys.length > 1 ? ' <span class="tag">either</span>' : '';
+    if (idxs.length > 1)
+      return `<tr><td>${name}${choice}</td><td>—</td><td>${keys.map(groupCell).join(OU)}</td></tr>`;
+    const cells = keys.map(k => singleCells(idxs[0], k));
+    return `<tr><td>${name}${choice}</td><td>${cells.map(c => c[0]).join(OU)}</td><td>${cells.map(c => c[1]).join(OU)}</td></tr>`;
+  }).join('');
+
+  const cardKeyOf = {};
+  positions.forEach((idxs, p) => {
+    const k = [...item[p]][0];
+    if (idxs.length === 1) cardKeyOf[idxs[0]] = k;
+    else k.split(';').forEach((kk, t) => cardKeyOf[idxs[t]] = kk);
+  });
+  const cardsHtml = DATA.cards.map((c, i) => {
+    const k = cardKeyOf[i];
+    let divs, set, free = false;
+    if (k && k !== 'free') [divs, set] = JSON.parse(k);
+    else {
+      free = true;
+      const v = res.free[i].variants[0] || c.variants[0] || { divs: [], sets: [] };
+      divs = v.divs; set = v.sets[0];
+    }
+    const img = set ? `assets/cards/${encodeURIComponent(c.name + '_' + set)}.png` : '';
+    return `<div class="acard ${free ? 'isfree' : ''}">
+      <div class="aimg">${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ''}<img class="adeco" src="assets/cards/_decoration.png" alt=""></div>
+      <div class="aname">${esc(c.name)}</div>
+      <div class="aset">${free ? '<span class="free">free</span>' : esc(set)}</div>
+      ${divs.length ? `<div class="adiv">${divs.map(esc).join(' + ')}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const got = state.prio.map(d => `${esc(d)} ×${counts[d] || 0}`).join(' · ');
+  $('result').innerHTML = `
+    <div class="status ok">Combination found.${got ? ' Deity priorities reached: ' + got : ''}</div>
+    ${items.length > 1 ? (showAlt
+      ? `<div class="nav"><button data-nav="-1">◀</button><span class="navtxt">Layout ${solIdx + 1} / ${items.length} (same result)</span><button data-nav="1">▶</button><button data-alt="0">hide</button></div>`
+      : `<p class="mut altline">${items.length - 1} other layout(s) give exactly the same result. <button data-alt="1">show</button></p>`) : ''}
+    <table><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th>Card</th><th>Deity</th><th>Set</th></tr>${rows}</table>
+    ${bonusHtml(req)}
+    <div class="acards">${cardsHtml}</div>`;
+}
+
+function bonusHtml(req) {
+  const lines = [];
+  Object.entries(req).forEach(([s, q]) => [2, 4].forEach(t => {
+    const e = (DATA.effects[s] || {})[t];
+    if (t <= q && e) lines.push(`<li><span class="k">${esc(s)} x${t}</span><span class="v">${esc(e)}</span></li>`);
+  }));
+  return lines.length ? `<h2 class="sub">Active bonuses</h2><ul class="kv">${lines.join('')}</ul>` : '';
+}
+
+function renderAll() { renderSets(); renderDivs(); solIdx = 0; renderResult(); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.set !== undefined) state.req[d.set] = +d.q;
+  else if (d.add) state.prio.push(d.add);
+  else if (d.rm) state.prio.splice(+d.rm, 1);
+  else if (d.up && +d.up > 0) { const i = +d.up; [state.prio[i-1], state.prio[i]] = [state.prio[i], state.prio[i-1]]; }
+  else if (d.down && +d.down < state.prio.length - 1) { const i = +d.down; [state.prio[i+1], state.prio[i]] = [state.prio[i], state.prio[i+1]]; }
+  else if (d.alt) { showAlt = d.alt === '1'; if (!showAlt) solIdx = 0; renderResult(); return; }
+  else if (d.nav) { const n = lastRes.length; solIdx = (solIdx + +d.nav + n) % n; renderResult(); return; }
+  else return;
+  save(); renderAll();
+});
+
+function load(text) {
+  DATA = parse(text);
+  DATA.warnings.forEach(w => console.warn(w));
+  state.prio = state.prio.filter(d => DATA.divinities.includes(d));
+  renderAll();
+}
+
+const LINES = 4, BASE_LV = 1, ENCHANT = 5, LINE_MAX = 4;
+const CARD_TOTAL = LINES * BASE_LV + ENCHANT;
+const NODE_LIMIT = 400000;
+let CLS = null;
+state.skills = state.skills || {};
+
+function parseClass(text) {
+  const warnings = [], cards = [];
+  let cur = null;
+  text.split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    if (line.startsWith('-')) {
+      if (!cur) { warnings.push(`Line ${n+1} ignored (no card before it).`); return; }
+      const body = line.slice(1).trim(), ci = body.indexOf(':');
+      const type = ci >= 0 ? body.slice(0, ci).trim() : '';
+      const name = (ci >= 0 ? body.slice(ci + 1) : body).trim();
+      if (name) cur.pool.push({ type, name, key: name.toLowerCase() });
+    } else {
+      const ci = line.indexOf(':');
+      if (ci < 0) { warnings.push(`Line ${n+1} ignored: "${line}"`); return; }
+      cur = { name: line.slice(0, ci).trim(), pool: [], ref: line.slice(ci + 1).trim() || null };
+      cards.push(cur);
+    }
+  });
+  const own = new Map();
+  cards.filter(c => !c.ref).forEach(c => c.pool.forEach(l => { if (!own.has(l.key)) own.set(l.key, l); }));
+  cards.forEach(c => {
+    if (!c.ref) return;
+    if (/^all$/i.test(c.ref)) c.pool = [...own.values()];
+    else {
+      const src = cards.find(x => !x.ref && x.name.toLowerCase() === c.ref.toLowerCase());
+      if (src) c.pool = src.pool.slice();
+      else warnings.push(`${c.name}: "${c.ref}" is neither "all" nor a card of this file.`);
+    }
+  });
+  const known = DATA ? DATA.cards.map(c => c.name.toLowerCase()) : null;
+  cards.forEach(c => {
+    const seen = new Set();
+    c.pool = c.pool.filter(l => !seen.has(l.key) && seen.add(l.key));
+    if (c.pool.length < LINES) warnings.push(`${c.name}: only ${c.pool.length} possible skill(s), at least ${LINES} needed (card ignored).`);
+    if (known && !known.includes(c.name.toLowerCase())) warnings.push(`Card not found in ArcanaSets.txt: "${c.name}"`);
+    c.keys = new Set(c.pool.map(l => l.key));
+  });
+  const map = new Map();
+  cards.forEach((c, i) => { if (c.pool.length >= LINES) c.pool.forEach(l => {
+    if (!map.has(l.key)) map.set(l.key, { name: l.name, type: l.type, key: l.key, cards: [] });
+    const s = map.get(l.key);
+    if (!s.type && l.type) s.type = l.type;
+    s.cards.push(i);
+  }); });
+  return { cards, skills: [...map.values()], warnings };
+}
+const skillMax = s => s.cards.length * LINE_MAX;
+
+function cardOptions(js, req) {
+  const m = js.length, k = Math.min(LINES, m), res = [], a = new Array(m).fill(0);
+  if (!m) return res;
+  const caps = js.map(j => Math.min(LINE_MAX, req[j]));
+  const budget = CARD_TOTAL - (LINES - k) * BASE_LV;
+  (function rec(p, used, sum) {
+    if (used > k || sum > budget) return;
+    if (m - p < k - used) return;
+    if (p === m) {
+      if (used !== k) return;
+      const allCapped = a.every((v, t) => v === 0 || v === caps[t]);
+      if (sum === budget || allCapped) res.push(a.slice());
+      return;
+    }
+    a[p] = 0; rec(p + 1, used, sum);
+    for (let v = 1; v <= caps[p]; v++) { a[p] = v; rec(p + 1, used + 1, sum + v); }
+    a[p] = 0;
+  })(0, 0, 0);
+  return res.sort((x, y) => y.reduce((s, v) => s + v, 0) - x.reduce((s, v) => s + v, 0));
+}
+
+function feasible(cls, wanted, req, stats) {
+  const W = req.length;
+  const order = cls.cards.map((c, i) => i).filter(i => cls.cards[i].pool.length >= LINES)
+    .sort((x, y) => cls.cards[x].pool.length - cls.cards[y].pool.length);
+  const steps = order.map(i => {
+    const js = [...Array(W).keys()].filter(j => req[j] > 0 && cls.cards[i].keys.has(wanted[j].skill.key));
+    return { i, js, list: cardOptions(js, req) };
+  });
+  const P = steps.length;
+  const sufSkill = Array.from({ length: P + 1 }, () => new Array(W).fill(0)), sufTot = new Array(P + 1).fill(0);
+  for (let p = P - 1; p >= 0; p--) {
+    for (let j = 0; j < W; j++) sufSkill[p][j] = sufSkill[p + 1][j] + (steps[p].js.includes(j) ? LINE_MAX : 0);
+    sufTot[p] = sufTot[p + 1] + (steps[p].js.length ? CARD_TOTAL - (LINES - Math.min(LINES, steps[p].js.length)) : 0);
+  }
+  const need = req.slice(), pick = new Array(P), failed = new Set();
+  function dfs(p) {
+    if (need.every(x => x <= 0)) return true;
+    if (p === P) return false;
+    if (++stats.nodes > NODE_LIMIT) { stats.limited = true; return false; }
+    let tot = 0;
+    for (let j = 0; j < W; j++) { if (need[j] > sufSkill[p][j]) return false; tot += Math.max(0, need[j]); }
+    if (tot > sufTot[p]) return false;
+    const key = p + '|' + need.map(x => Math.max(0, x)).join(',');
+    if (failed.has(key)) return false;
+    const { js, list } = steps[p], seen = new Set();
+    for (const a of list) {
+      const cap = js.map((j, t) => Math.min(a[t], Math.max(0, need[j])));
+      const ck = cap.join(',');
+      if (seen.has(ck)) continue;
+      seen.add(ck);
+      js.forEach((j, t) => need[j] -= cap[t]); pick[p] = a;
+      if (dfs(p + 1)) return true;
+      js.forEach((j, t) => need[j] += cap[t]);
+    }
+    pick[p] = null;
+    if (!list.length && dfs(p + 1)) return true;
+    failed.add(key);
+    return false;
+  }
+  if (!dfs(0)) return null;
+  const out = {};
+  steps.forEach((s, p) => out[s.i] = { js: s.js, a: pick[p] || null });
+  return out;
+}
+
+function solveSkills(cls, wanted) {
+  const stats = { nodes: 0, limited: false }, W = wanted.length;
+  const cap = wanted.map(w => Math.min(w.max || Infinity, skillMax(w.skill)));
+  const mins = wanted.map((w, j) => Math.min(w.min || 0, cap[j]));
+  const raise = (levels, j, lo, hi) => {
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2), req = levels.slice();
+      req[j] = mid; stats.nodes = 0;
+      if (feasible(cls, wanted, req, stats)) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  };
+  const levels = new Array(W).fill(0);
+  for (let j = 0; j < W; j++) levels[j] = raise(levels, j, 0, mins[j]);
+  const minsOk = levels.every((v, j) => v >= mins[j]);
+  for (let j = 0; j < W; j++) levels[j] = raise(levels, j, levels[j], cap[j]);
+  stats.nodes = 0;
+  const plan = feasible(cls, wanted, levels, stats) || {};
+
+  const tot = new Array(W).fill(0), room = j => cap[j] - tot[j];
+  const cards = cls.cards.map((c, i) => {
+    if (c.pool.length < LINES) return null;
+    const p = plan[i], lines = [];
+    if (p && p.a) p.js.forEach((j, t) => {
+      const lv = Math.min(p.a[t], room(j));
+      if (lv >= BASE_LV) { lines.push({ key: wanted[j].skill.key, name: wanted[j].skill.name, lv, j }); tot[j] += lv; }
+    });
+    const taken = new Set(lines.map(l => l.key));
+    wanted.forEach((w, j) => {
+      if (lines.length < LINES && c.keys.has(w.skill.key) && !taken.has(w.skill.key) && room(j) >= BASE_LV) {
+        lines.push({ key: w.skill.key, name: w.skill.name, lv: BASE_LV, j }); tot[j] += BASE_LV; taken.add(w.skill.key);
+      }
+    });
+    const blocked = new Set(wanted.filter((w, j) => room(j) < 1).map(w => w.skill.key));
+    let others = c.pool.filter(l => !taken.has(l.key) && !blocked.has(l.key)).map(l => l.name);
+    if (others.length < LINES - lines.length) others = c.pool.filter(l => !taken.has(l.key)).map(l => l.name);
+    while (lines.length < LINES) lines.push({ name: null, lv: BASE_LV, others });
+    let left = CARD_TOTAL - lines.reduce((s, l) => s + l.lv, 0);
+    const order = [...lines.filter(l => l.name).sort((a, b) => a.j - b.j), ...lines.filter(l => !l.name)];
+    for (const l of order) {
+      const add = Math.min(left, LINE_MAX - l.lv, l.name ? room(l.j) : Infinity);
+      if (add > 0) { l.lv += add; left -= add; if (l.name) tot[l.j] += add; }
+    }
+    for (const l of lines) {
+      if (!left) break;
+      const add = Math.min(left, LINE_MAX - l.lv);
+      l.lv += add; left -= add; if (l.name) tot[l.j] += add;
+    }
+    return { name: c.name, lines };
+  });
+  return { levels, totals: tot, cards, mins, cap, minsOk, limited: stats.limited };
+}
+
+function curSkills() { return (state.skills[state.cls] = state.skills[state.cls] || []); }
+
+let ICONS = {};
+fetch('assets/icons.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { ICONS = j || {}; if (CLS) renderSkills(); }).catch(() => {});
+function ic(name) {
+  const m = ICONS[state.cls] || {};
+  const k = Object.keys(m).find(x => x.toLowerCase() === String(name).toLowerCase());
+  return k ? `<img class="ic" src="assets/${m[k].split('/').map(encodeURIComponent).join('/')}" alt="" loading="lazy">` : '';
+}
+
+function renderSkills() {
+  if (!CLS) { $('skPool').innerHTML = $('skPrio').innerHTML = ''; $('skResult').innerHTML = '<p class="mut">No class loaded.</p>'; return; }
+  const find = name => CLS.skills.find(x => x.key === name.toLowerCase());
+  const list = curSkills().filter(w => find(w.name));
+  list.forEach(w => {
+    if (w.target !== undefined) { w.max = w.max || w.target; delete w.target; }
+    w.min = w.min || 0; w.max = w.max || 0;
+  });
+  state.skills[state.cls] = list;
+  const chosen = new Set(list.map(w => w.name.toLowerCase()));
+  const groups = {};
+  CLS.skills.filter(s => !chosen.has(s.key))
+    .forEach(s => (groups[s.type || 'Other'] = groups[s.type || 'Other'] || []).push(s));
+  const cardNames = s => s.cards.map(i => CLS.cards[i].name).join(', ');
+  $('skPool').innerHTML = Object.entries(groups).map(([t, ss]) =>
+    `<div class="skgrp"><div class="mut">${esc(t)}</div><div class="chips">${ss.map(s =>
+      `<button class="chip" data-sadd="${esc(s.name)}" title="${esc(cardNames(s))}"><span class="ttl">${ic(s.name)}${esc(s.name)}</span><span class="stat">${s.cards.length} card(s), max +${skillMax(s)}</span></button>`).join('')}</div></div>`).join('')
+    || '<span class="mut">All added.</span>';
+  $('skPrio').innerHTML = list.map((w, i) => {
+    const s = find(w.name);
+    const opts = (cur, none, label) => [`<option value="0">${none}</option>`].concat(
+      Array.from({ length: skillMax(s) }, (_, k) => `<option value="${k+1}" ${cur === k+1 ? 'selected' : ''}>${label} +${k+1}</option>`)).join('');
+    return `<li><span class="pnum">${i + 1}.</span><span class="pname">${ic(s.name)}<b>${esc(s.name)}</b><span class="stat">${esc(cardNames(s))}</span></span><span class="pctl"><select data-smin="${i}" title="Minimum level">${opts(w.min, 'min —', 'min')}</select><select data-smax="${i}" title="Maximum level">${opts(w.max, 'max', 'max')}</select><button data-sup="${i}">↑</button><button data-sdown="${i}">↓</button><button data-srm="${i}">✕</button></span></li>`;
+  }).join('');
+
+  if (!list.length) { $('skResult').innerHTML = '<p class="mut">Add at least one skill.</p>'; return; }
+  const wanted = list.map(w => ({ ...w, skill: find(w.name) }));
+  const res = solveSkills(CLS, wanted);
+
+  const summary = wanted.map((w, j) => {
+    const miss = w.min && res.totals[j] < w.min;
+    const minTxt = w.min ? `min +${w.min} <span class="${miss ? 'ko' : 'okc'}">${miss ? '✗' : '✓'}</span>` : '';
+    const maxTxt = w.max ? `max +${w.max}` : 'as high as possible';
+    return `<li><span class="k">${ic(w.skill.name)}${esc(w.skill.name)}</span><span class="v"><b>+${res.totals[j]}</b></span><span class="v mut">${[minTxt, maxTxt].filter(Boolean).join(' · ')}</span></li>`;
+  }).join('');
+  const allOk = wanted.every((w, j) => !w.min || res.totals[j] >= w.min);
+
+  const rows = res.cards.filter(Boolean).map(c => {
+    const lines = c.lines.map(l => l.name
+      ? `<span title="${esc(l.name)}"><span class="lv ${l.lv > 1 ? 'hi' : ''}">+${l.lv}</span>${ic(l.name)}<b>${esc(l.name)}</b></span>`
+      : `<span title="${esc(l.others.join(', '))}"><span class="lv">+${l.lv}</span><span class="free">any</span></span>`).join('');
+    return `<tr><td><b>${esc(c.name)}</b></td><td><div class="lines">${lines}</div></td></tr>`;
+  }).join('');
+
+  $('skResult').innerHTML = `
+    <div class="status ${allOk ? 'ok' : 'bad'}">${allOk ? 'All minimum levels are reached.' : 'Some minimum levels are impossible: here is the best possible, in priority order.'}</div>
+    ${res.limited ? '<p class="mut">⚠ Search stopped early (too many combinations): the result may be slightly sub-optimal.</p>' : ''}
+    <ul class="kv sumgrid">${summary}</ul>
+    <h2 class="sub">Lines to aim for per card (+5 card)</h2>
+    <table><colgroup><col class="c1"><col></colgroup>${rows}</table>
+    <p class="mut note">"any": any other skill of that card (hover for the list).</p>`;
+}
+
+function loadClass(text) {
+  CLS = parseClass(text);
+  CLS.warnings.forEach(w => console.warn(w));
+  renderSkills();
+}
+function fetchClass(name) {
+  state.cls = name; save();
+  fetch(`classes/${encodeURIComponent(name)}.txt`, { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : Promise.reject())
+    .then(loadClass)
+    .catch(() => { CLS = null; renderSkills(); });
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset, list = CLS ? curSkills() : [];
+  if (d.tab) { state.tab = d.tab; save(); showTab(); return; }
+  if (d.sadd) list.push({ name: d.sadd, min: 0, max: 0 });
+  else if (d.srm) list.splice(+d.srm, 1);
+  else if (d.sup && +d.sup > 0) { const i = +d.sup; [list[i-1], list[i]] = [list[i], list[i-1]]; }
+  else if (d.sdown && +d.sdown < list.length - 1) { const i = +d.sdown; [list[i+1], list[i]] = [list[i], list[i+1]]; }
+  else return;
+  save(); renderSkills();
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset || {}, v = +e.target.value;
+  if (d.smin === undefined && d.smax === undefined) return;
+  const w = curSkills()[+(d.smin ?? d.smax)];
+  if (d.smin !== undefined) { w.min = v; if (v && w.max && w.max < v) w.max = v; }
+  else { w.max = v; if (v && w.min > v) w.min = v; }
+  save(); renderSkills();
+});
+$('clsSel').addEventListener('change', e => fetchClass(e.target.value));
+
+function showTab() {
+  const tab = state.tab || 'sets';
+  ['sets', 'skills'].forEach(k => $('pane-' + k).hidden = k !== tab);
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+}
+showTab();
+
+fetch('classes/list.txt', { cache: 'no-store' })
+  .then(r => r.ok ? r.text() : Promise.reject())
+  .then(t => {
+    const names = t.split(/[\r\n,]+/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+    $('clsSel').innerHTML = names.map(n => `<option ${n === state.cls ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    if (names.length) fetchClass(names.includes(state.cls) ? state.cls : names[0]);
+  })
+  .catch(() => {
+    $('clsSel').innerHTML = '<option>(list unavailable)</option>';
+    $('clsInfo').textContent = 'Class list unavailable.';
+    renderSkills();
+  });
+
+fetch('ArcanaSets.txt', { cache: 'no-store' })
+  .then(r => r.ok ? r.text() : Promise.reject())
+  .then(load)
+  .catch(() => { $('result').innerHTML = '<p class="mut">Data unavailable.</p>'; });
+</script>
+</body>
+</html>
