@@ -72,6 +72,9 @@
     main { gap:18px; padding:24px 20px 40px; }
   h1 { text-align:center; font-size:24px; }
   .tabs { justify-content:center; }
+  .sharebar { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin-top:-6px; }
+  .sharebar button { border-radius:8px; padding:4px 12px; font-size:13px; }
+  #shareMsg { min-width:0; }
   section { padding:18px 20px; }
   h2 { margin:0 0 14px; }
   .pane { gap:18px; }
@@ -146,6 +149,14 @@
     <button data-tab="sets">Sets &amp; Deities</button>
     <button data-tab="skills">Skills (enchantment)</button>
   </nav>
+  <div class="sharebar">
+    <button data-share="link">Copy share link</button>
+    <button data-share="code">Copy build code</button>
+    <button data-share="load">Load build code</button>
+    <button data-share="png">Download image</button>
+    <button data-share="copyimg">Copy image</button>
+    <span id="shareMsg" class="mut"></span>
+  </div>
 
   <div class="pane" id="pane-sets">
   <section>
@@ -195,6 +206,35 @@
 let DATA = null;
 const state = JSON.parse(localStorage.getItem('arcana-state') || '{"req":{},"prio":[]}');
 const save = () => localStorage.setItem('arcana-state', JSON.stringify(state));
+
+const B64 = {
+  enc: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))
+};
+function buildCode() {
+  const r = Object.fromEntries(Object.entries(state.req || {}).filter(([, q]) => q));
+  const k = ((state.skills || {})[state.cls] || []).map(w => [w.name, w.min || 0, w.max || 0]);
+  return B64.enc(JSON.stringify({ v: 1, r, p: state.prio || [], c: state.cls || '', k, t: state.tab || 'sets' }));
+}
+function applyCode(code) {
+  const o = JSON.parse(B64.dec(String(code).trim().replace(/^.*#b=/, '')));
+  if (!o || o.v !== 1) throw new Error('bad code');
+  state.req = o.r || {};
+  state.prio = o.p || [];
+  state.tab = o.t || 'sets';
+  state.skills = state.skills || {};
+  if (o.c) {
+    state.cls = o.c;
+    state.skills[o.c] = (o.k || []).map(([name, min, max]) => ({ name, min: min || 0, max: max || 0 }));
+  }
+  save();
+}
+(() => {
+  const m = location.hash.match(/^#b=(.+)$/);
+  if (!m) return;
+  try { applyCode(m[1]); } catch (e) { console.warn('Invalid build link'); }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -327,7 +367,9 @@ function renderDivs() {
 }
 
 let solIdx = 0, lastRes = null, showAlt = false;
+let SETVIEW = null, SKVIEW = null;
 function renderResult() {
+  SETVIEW = null;
   const req = {}; Object.entries(state.req).forEach(([s, q]) => { if (q && DATA.sets.includes(s)) req[s] = q; });
   if (!Object.keys(req).length) { $('result').innerHTML = '<p class="mut">Pick at least one set.</p>'; return; }
   const res = lastRes = solve(DATA, req, state.prio);
@@ -412,6 +454,7 @@ function renderResult() {
     if (idxs.length === 1) cardKeyOf[idxs[0]] = k;
     else k.split(';').forEach((kk, t) => cardKeyOf[idxs[t]] = kk);
   });
+  const cardView = [];
   const cardsHtml = DATA.cards.map((c, i) => {
     const k = cardKeyOf[i];
     let divs, set, free = false;
@@ -421,6 +464,7 @@ function renderResult() {
       const v = res.free[i].variants[0] || c.variants[0] || { divs: [], sets: [] };
       divs = v.divs; set = v.sets[0];
     }
+    cardView.push({ name: c.name, set, divs, free });
     const img = set ? `assets/cards/${encodeURIComponent(c.name + '_' + set)}.png` : '';
     return `<div class="acard ${free ? 'isfree' : ''}">
       <div class="aimg">${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ''}<img class="adeco" src="assets/cards/_decoration.png" alt=""></div>
@@ -439,6 +483,7 @@ function renderResult() {
     <table><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th>Card</th><th>Deity</th><th>Set</th></tr>${rows}</table>
     ${bonusHtml(req)}
     <div class="acards">${cardsHtml}</div>`;
+  SETVIEW = { req, cards: cardView };
 }
 
 function bonusHtml(req) {
@@ -658,6 +703,7 @@ function ic(name) {
 }
 
 function renderSkills() {
+  SKVIEW = null;
   if (!CLS) { $('skPool').innerHTML = $('skPrio').innerHTML = ''; $('skResult').innerHTML = '<p class="mut">No class loaded.</p>'; return; }
   const find = name => CLS.skills.find(x => x.key === name.toLowerCase());
   const list = curSkills().filter(w => find(w.name));
@@ -685,6 +731,7 @@ function renderSkills() {
   if (!list.length) { $('skResult').innerHTML = '<p class="mut">Add at least one skill.</p>'; return; }
   const wanted = list.map(w => ({ ...w, skill: find(w.name) }));
   const res = solveSkills(CLS, wanted);
+  SKVIEW = { cls: state.cls, wanted, res };
 
   const summary = wanted.map((w, j) => {
     const miss = w.min && res.totals[j] < w.min;
@@ -743,6 +790,155 @@ document.addEventListener('change', e => {
   save(); renderSkills();
 });
 $('clsSel').addEventListener('change', e => fetchClass(e.target.value));
+
+const loadImg = src => new Promise(r => {
+  if (!src) return r(null);
+  const im = new Image();
+  im.onload = () => r(im); im.onerror = () => r(null); im.src = src;
+});
+function iconSrc(cls, name) {
+  const m = ICONS[cls] || {};
+  const k = Object.keys(m).find(x => x.toLowerCase() === String(name).toLowerCase());
+  return k ? 'assets/' + m[k].split('/').map(encodeURIComponent).join('/') : null;
+}
+
+async function makeImage() {
+  const sv = SETVIEW, kv = SKVIEW;
+  if (!sv && !kv) return null;
+  const W = 1200, P = 40, F = 'system-ui, "Segoe UI", sans-serif';
+  const C = { bg: '#14161c', panel: '#1d2029', line: '#2d3140', txt: '#e6e8ee', mut: '#8b90a0', acc: '#d9a441', chip: '#262a36' };
+  const cardW = 100, cardH = Math.round(cardW * 512 / 336), gap = 10, rowH = 38, sumH = 26;
+  const kvCards = kv ? kv.res.cards.filter(Boolean) : [];
+  let H = P + 56;
+  if (sv) H += 34 + 28 + 16 + cardH + 62 + 30;
+  if (kv) H += 34 + Math.ceil(kv.wanted.length / 2) * sumH + 16 + kvCards.length * rowH + 30;
+  H += 24 + P;
+
+  const deco = await loadImg('assets/cards/_decoration.png');
+  const cardImgs = sv ? await Promise.all(sv.cards.map(c => loadImg(c.set ? `assets/cards/${encodeURIComponent(c.name + '_' + c.set)}.png` : null))) : [];
+  const icons = {};
+  if (kv) await Promise.all(kv.wanted.map(async w => { icons[w.skill.key] = await loadImg(iconSrc(kv.cls, w.skill.name)); }));
+
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const text = (s, x, y, font, color, align = 'left', max) => { g.font = font; g.fillStyle = color; g.textAlign = align; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y); g.textAlign = 'left'; };
+  g.textBaseline = 'top';
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+
+  let y = P;
+  g.font = `700 30px ${F}`;
+  const tw = g.measureText('Arcana ').width + g.measureText('Build').width;
+  text('Arcana', (W - tw) / 2, y, `700 30px ${F}`, C.acc);
+  text('Build', (W - tw) / 2 + g.measureText('Arcana ').width, y, `700 30px ${F}`, C.txt);
+  y += 56;
+
+  if (sv) {
+    text('Sets & Deities', P, y, `700 19px ${F}`, C.acc); y += 34;
+    text(Object.entries(sv.req).map(([s, q]) => `${s} x${q}`).join('   ·   '), P, y, `600 16px ${F}`, C.txt); y += 28 + 16;
+    const n = sv.cards.length, total = n * cardW + (n - 1) * gap;
+    let x = (W - total) / 2;
+    sv.cards.forEach((c, i) => {
+      const im = cardImgs[i];
+      if (im) {
+        const ix = x + cardW * 0.08, iy = y + cardH * 0.07, iw = cardW * 0.84, ih = cardH * 0.86;
+        const s = Math.max(iw / im.width, ih / im.height), sw = iw / s, sh = ih / s;
+        g.save();
+        if (c.free) g.filter = 'grayscale(1) brightness(0.45)';
+        g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, ix, iy, iw, ih);
+        g.restore();
+      }
+      if (deco) g.drawImage(deco, x, y, cardW, cardH);
+      const cx = x + cardW / 2, mw = cardW + gap - 4;
+      text(c.name, cx, y + cardH + 6, `600 13px ${F}`, C.txt, 'center', mw);
+      text(c.free ? 'free' : c.set, cx, y + cardH + 24, `12px ${F}`, c.free ? C.mut : C.acc, 'center', mw);
+      if (c.divs.length) text(c.divs.join(' + '), cx, y + cardH + 41, `11px ${F}`, C.mut, 'center', mw);
+      x += cardW + gap;
+    });
+    y += cardH + 62 + 30;
+  }
+
+  if (kv) {
+    text(`Skills  —  ${kv.cls}`, P, y, `700 19px ${F}`, C.acc); y += 34;
+    const colW = (W - 2 * P) / 2;
+    kv.wanted.forEach((w, j) => {
+      const x = P + (j % 2) * colW, yy = y + Math.floor(j / 2) * sumH;
+      const ic = icons[w.skill.key];
+      if (ic) g.drawImage(ic, x, yy, 20, 20);
+      text(w.skill.name, x + 28, yy + 2, `600 15px ${F}`, C.txt, 'left', colW - 140);
+      text(`+${kv.res.totals[j]}`, x + colW - 100, yy + 2, `700 15px ${F}`, C.acc);
+    });
+    y += Math.ceil(kv.wanted.length / 2) * sumH + 16;
+    const lx = P + 120, lw = (W - P - lx) / 4;
+    kvCards.forEach((c, r) => {
+      const yy = y + r * rowH;
+      box(P - 10, yy, W - 2 * P + 20, rowH - 4, 8, r % 2 ? C.bg : C.panel);
+      text(c.name, P, yy + 10, `700 14px ${F}`, C.txt);
+      c.lines.forEach((l, t) => {
+        const x = lx + t * lw, hi = l.name && l.lv > 1;
+        box(x, yy + 7, 30, 20, 5, hi ? C.acc : C.chip);
+        text(`+${l.lv}`, x + 15, yy + 10, `700 13px ${F}`, hi ? '#1a1a1a' : C.txt, 'center');
+        if (l.name) {
+          const ic = icons[l.key];
+          if (ic) g.drawImage(ic, x + 36, yy + 7, 20, 20);
+          text(l.name, x + 62, yy + 10, `600 14px ${F}`, C.txt, 'left', lw - 70);
+        } else text('any', x + 38, yy + 10, `italic 14px ${F}`, C.mut);
+      });
+    });
+    y += kvCards.length * rowH + 30;
+  }
+
+  const fh = Math.min(H, y + 8 + P);
+  if (location.protocol.startsWith('http')) text(location.host + location.pathname, W - P, fh - P, `12px ${F}`, C.mut, 'right');
+  if (fh >= H) return cv;
+  const out = document.createElement('canvas');
+  out.width = W; out.height = fh;
+  out.getContext('2d').drawImage(cv, 0, 0);
+  return out;
+}
+
+function shareMsg(s) {
+  $('shareMsg').textContent = s;
+  clearTimeout(shareMsg.t);
+  shareMsg.t = setTimeout(() => $('shareMsg').textContent = '', 3000);
+}
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; }
+  catch (e) { prompt('Copy this:', s); return false; }
+}
+function restoreUI() {
+  showTab();
+  if (DATA) renderAll();
+  if ([...$('clsSel').options].some(o => o.value === state.cls)) { $('clsSel').value = state.cls; fetchClass(state.cls); }
+  else renderSkills();
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-share]');
+  if (!b) return;
+  const act = b.dataset.share;
+  if (act === 'link') { if (await copyText(location.origin + location.pathname + '#b=' + buildCode())) shareMsg('Link copied.'); }
+  else if (act === 'code') { if (await copyText(buildCode())) shareMsg('Code copied.'); }
+  else if (act === 'load') {
+    const c = prompt('Paste a build code or link:');
+    if (!c) return;
+    try { applyCode(c); restoreUI(); shareMsg('Build loaded.'); } catch (err) { shareMsg('Invalid code.'); }
+  } else {
+    const cv = await makeImage();
+    if (!cv) { shareMsg('Nothing to export yet.'); return; }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (act === 'png') {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'arcana-build.png'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      shareMsg('Image downloaded.');
+    } else {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); shareMsg('Image copied.'); }
+      catch (err) { shareMsg('Copying images is not supported here: use Download image.'); }
+    }
+  }
+});
 
 function showTab() {
   const tab = state.tab || 'sets';
