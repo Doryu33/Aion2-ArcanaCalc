@@ -101,6 +101,9 @@
   .pctl button { width:28px; height:26px; padding:0; border-radius:6px; font-size:13px; margin:0; }
   .pctl select { width:84px; margin:0; padding:2px 4px; font-size:13px; }
   .pctl select + select { margin-right:6px; }
+  .pctl .must { display:flex; align-items:center; gap:4px; margin-right:6px; font-size:12px; color:var(--mut); cursor:pointer; user-select:none; }
+  .pctl .must input { margin:0; accent-color:var(--acc); cursor:pointer; }
+  .pctl .must:has(input:checked) { color:var(--acc); }
 
     table { table-layout:fixed; }
   th, td { padding:9px 10px; vertical-align:middle; }
@@ -205,6 +208,7 @@
 
 let DATA = null;
 const state = JSON.parse(localStorage.getItem('arcana-state') || '{"req":{},"prio":[]}');
+state.must = state.must || [];
 const save = () => localStorage.setItem('arcana-state', JSON.stringify(state));
 
 const B64 = {
@@ -214,13 +218,14 @@ const B64 = {
 function buildCode() {
   const r = Object.fromEntries(Object.entries(state.req || {}).filter(([, q]) => q));
   const k = ((state.skills || {})[state.cls] || []).map(w => [w.name, w.min || 0, w.max || 0]);
-  return B64.enc(JSON.stringify({ v: 1, r, p: state.prio || [], c: state.cls || '', k, t: state.tab || 'sets' }));
+  return B64.enc(JSON.stringify({ v: 1, r, p: state.prio || [], m: state.must || [], c: state.cls || '', k, t: state.tab || 'sets' }));
 }
 function applyCode(code) {
   const o = JSON.parse(B64.dec(String(code).trim().replace(/^.*#b=/, '')));
   if (!o || o.v !== 1) throw new Error('bad code');
   state.req = o.r || {};
   state.prio = o.p || [];
+  state.must = (o.m || []).filter(d => state.prio.includes(d));
   state.tab = o.t || 'sets';
   state.skills = state.skills || {};
   if (o.c) {
@@ -296,7 +301,7 @@ function parse(text) {
   return { divinities, sets, cards, effects, divStats, warnings };
 }
 
-function solve(data, req, prio) {
+function solve(data, req, prio, must = []) {
   const cards = data.cards, n = cards.length;
   const BASE = 2 * n + 1;
   const w = {}; prio.forEach((d, i) => w[d] = Math.pow(BASE, prio.length - 1 - i));
@@ -309,8 +314,18 @@ function solve(data, req, prio) {
   });
   const free = cards.map(c => {
     const best = c.variants.length ? Math.max(...c.variants.map(vScore)) : 0;
-    return { score: best, variants: c.variants.filter(v => vScore(v) === best) };
+    const variants = c.variants.filter(v => vScore(v) === best);
+    const fixed = variants.length ? variants[0].divs.filter(d => variants.every(v => v.divs.includes(d))) : [];
+    const extra = must.length ? c.variants.filter(v => !variants.includes(v) || variants.length > 1)
+      .filter(v => v.divs.some(d => must.includes(d) && !fixed.includes(d)))
+      .map(v => ({ v, set: null, score: vScore(v) })) : [];
+    return { score: best, variants, fixed, extra };
   });
+  const covered = () => {
+    const got = new Set();
+    pick.forEach((p, i) => (p ? p.v.divs : free[i].fixed).forEach(d => got.add(d)));
+    return must.every(d => got.has(d));
+  };
   const ub = new Array(n + 1).fill(0);
   for (let i = n - 1; i >= 0; i--)
     ub[i] = ub[i + 1] + Math.max(free[i].score, ...opts[i].map(o => o.score), 0);
@@ -325,6 +340,7 @@ function solve(data, req, prio) {
     if (remain > n - i) return;
     if (score + ub[i] < best) return;
     if (i === n) {
+      if (!covered()) return;
       if (score > best) { best = score; sols = []; }
       if (sols.length < MAX_SOLS) sols.push(pick.slice());
       return;
@@ -335,6 +351,7 @@ function solve(data, req, prio) {
       dfs(i + 1, score + o.score);
       need[o.set]++; remain++;
     }
+    for (const o of free[i].extra) { pick[i] = o; dfs(i + 1, score + o.score); }
     pick[i] = null;
     dfs(i + 1, score + free[i].score);
   })(0, 0);
@@ -362,7 +379,7 @@ function renderDivs() {
   $('divPool').innerHTML = DATA.divinities.filter(d => !state.prio.includes(d))
     .map(d => `<button class="chip" data-add="${esc(d)}"><span class="ttl">${esc(d)}</span>${DATA.divStats[d] ? `<span class="stat">${esc(DATA.divStats[d])}</span>` : ''}</button>`).join('') || '<span class="mut">All added.</span>';
   $('divPrio').innerHTML = state.prio.map((d, i) =>
-    `<li><span class="pnum">${i + 1}.</span><span class="pname"><b>${esc(d)}</b>${statHtml(d)}</span><span class="pctl"><button data-up="${i}">↑</button><button data-down="${i}">↓</button><button data-rm="${i}">✕</button></span></li>`).join('');
+    `<li><span class="pnum">${i + 1}.</span><span class="pname"><b>${esc(d)}</b>${statHtml(d)}</span><span class="pctl"><label class="must" title="At least one card must carry this deity"><input type="checkbox" data-must="${esc(d)}" ${state.must.includes(d) ? 'checked' : ''}>mandatory</label><button data-up="${i}">↑</button><button data-down="${i}">↓</button><button data-rm="${i}">✕</button></span></li>`).join('');
   $('divHint').textContent = state.prio.length ? 'The 1st deity outweighs all the following ones, and so on.' : 'No priority: any valid assignment.';
 }
 
@@ -372,7 +389,16 @@ function renderResult() {
   SETVIEW = null;
   const req = {}; Object.entries(state.req).forEach(([s, q]) => { if (q && DATA.sets.includes(s)) req[s] = q; });
   if (!Object.keys(req).length) { $('result').innerHTML = '<p class="mut">Pick at least one set.</p>'; return; }
-  const res = lastRes = solve(DATA, req, state.prio);
+  const must = state.must.filter(d => state.prio.includes(d));
+  const res = lastRes = solve(DATA, req, state.prio, must);
+  if (!res.sols.length && must.length && solve(DATA, req, state.prio).sols.length) {
+    const alone = must.filter(d => !solve(DATA, req, state.prio, [d]).sols.length);
+    const why = alone.length
+      ? alone.map(d => `${d} cannot be carried with these sets.`)
+      : [`${must.join(', ')} cannot all be carried together with these sets.`];
+    $('result').innerHTML = `<div class="status bad">Impossible combination: the mandatory deities cannot be reached.<br>${why.map(esc).join('<br>')}</div>`;
+    return;
+  }
   if (!res.sols.length) {
     const why = Object.entries(req).filter(([s, q]) => res.avail[s] < q).map(([s, q]) => `${s}: only ${res.avail[s]} card(s) can carry it, x${q} needed`);
     $('result').innerHTML = `<div class="status bad">Impossible with one card of each type.${why.length ? '<br>' + why.map(esc).join('<br>') : '<br>The wanted sets compete for the same cards.'}</div>`;
@@ -384,8 +410,7 @@ function renderResult() {
 
   const counts = {};
   res.sols[0].forEach((p, i) => {
-    const fv = res.free[i].variants;
-    (p ? p.v.divs : fv.length === 1 ? fv[0].divs : []).forEach(d => counts[d] = (counts[d] || 0) + 1);
+    (p ? p.v.divs : res.free[i].fixed).forEach(d => counts[d] = (counts[d] || 0) + 1);
   });
 
   const bySig = new Map();
@@ -427,7 +452,7 @@ function renderResult() {
       return [fv.length ? fv.map(v => divHtml(v.divs)).join(' <span class="mut">or</span> ') : '—', '<span class="free">free (any set)</span>'];
     }
     const [divs, set] = JSON.parse(key);
-    return [divHtml(divs), `<b>${esc(set)}</b>`];
+    return [divHtml(divs), set ? `<b>${esc(set)}</b>` : '<span class="free">free (any set)</span>'];
   };
   const groupCell = key => {
     const n = {};
@@ -435,7 +460,7 @@ function renderResult() {
     return Object.entries(n).map(([k, c]) => {
       if (k === 'free') return `<span class="free">free ×${c}</span>`;
       const [divs, set] = JSON.parse(k);
-      return `${divs.length ? divHtml(divs) + ' ' : ''}<b>${esc(set)}</b> ×${c}`;
+      return `${divs.length ? divHtml(divs) + ' ' : ''}${set ? `<b>${esc(set)}</b>` : '<span class="free">free</span>'} ×${c}`;
     }).join(' · ');
   };
   const rows = positions.map((idxs, p) => {
@@ -458,8 +483,14 @@ function renderResult() {
   const cardsHtml = DATA.cards.map((c, i) => {
     const k = cardKeyOf[i];
     let divs, set, free = false;
-    if (k && k !== 'free') [divs, set] = JSON.parse(k);
-    else {
+    if (k && k !== 'free') {
+      [divs, set] = JSON.parse(k);
+      if (!set) {
+        free = true;
+        const v = c.variants.find(v => JSON.stringify(v.divs) === JSON.stringify(divs)) || { sets: [] };
+        set = v.sets[0];
+      }
+    } else {
       free = true;
       const v = res.free[i].variants[0] || c.variants[0] || { divs: [], sets: [] };
       divs = v.divs; set = v.sets[0];
@@ -474,7 +505,7 @@ function renderResult() {
     </div>`;
   }).join('');
 
-  const got = state.prio.map(d => `${esc(d)} ×${counts[d] || 0}`).join(' · ');
+  const got = state.prio.map(d => `${esc(d)} ×${counts[d] || 0}${must.includes(d) ? ' (mandatory)' : ''}`).join(' · ');
   $('result').innerHTML = `
     <div class="status ok">Combination found.${got ? ' Deity priorities reached: ' + got : ''}</div>
     ${items.length > 1 ? (showAlt
@@ -502,7 +533,7 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.set !== undefined) state.req[d.set] = +d.q;
   else if (d.add) state.prio.push(d.add);
-  else if (d.rm) state.prio.splice(+d.rm, 1);
+  else if (d.rm) { const [x] = state.prio.splice(+d.rm, 1); state.must = state.must.filter(m => m !== x); }
   else if (d.up && +d.up > 0) { const i = +d.up; [state.prio[i-1], state.prio[i]] = [state.prio[i], state.prio[i-1]]; }
   else if (d.down && +d.down < state.prio.length - 1) { const i = +d.down; [state.prio[i+1], state.prio[i]] = [state.prio[i], state.prio[i+1]]; }
   else if (d.alt) { showAlt = d.alt === '1'; if (!showAlt) solIdx = 0; renderResult(); return; }
@@ -515,6 +546,7 @@ function load(text) {
   DATA = parse(text);
   DATA.warnings.forEach(w => console.warn(w));
   state.prio = state.prio.filter(d => DATA.divinities.includes(d));
+  state.must = state.must.filter(d => state.prio.includes(d));
   renderAll();
 }
 
@@ -783,6 +815,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const d = e.target.dataset || {}, v = +e.target.value;
+  if (d.must !== undefined) {
+    state.must = state.must.filter(x => x !== d.must);
+    if (e.target.checked) state.must.push(d.must);
+    save(); renderAll(); return;
+  }
   if (d.smin === undefined && d.smax === undefined) return;
   const w = curSkills()[+(d.smin ?? d.smax)];
   if (d.smin !== undefined) { w.min = v; if (v && w.max && w.max < v) w.max = v; }
