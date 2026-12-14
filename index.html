@@ -665,10 +665,35 @@ function ownedVector(o, wanted, js) {
   a.o = o.idx;
   return a;
 }
-function feasible(cls, wanted, req, stats, owned = {}) {
-  const W = req.length;
+const HARD = new Set(['chalice', 'scales']);
+const isHard = c => HARD.has(c.name.toLowerCase());
+const EASY_LINES = 2, EASY_LV = 2;
+const hardCost = cap => cap.reduce((s, c) => s + 4 * Math.max(0, c - EASY_LV) + Math.max(0, Math.min(c, EASY_LV) - BASE_LV), 0)
+  + 3 * Math.max(0, cap.filter(c => c > 0).length - EASY_LINES);
+const cardRank = (cls, owned) => i => owned[i] ? 0 : isHard(cls.cards[i]) ? 2 : 1;
+function hardOptions(js, need, wanted) {
+  const res = [], c = new Array(js.length).fill(0);
+  const slackOf = t => wanted[js[t]].max ? 0 : LINE_MAX - c[t];
+  (function rec(t, used, sum) {
+    if (sum > CARD_TOTAL - (LINES - used) * BASE_LV) return;
+    if (t === js.length) {
+      const free = LINES - used;
+      const left = CARD_TOTAL - sum - free * BASE_LV;
+      let slack = free * (LINE_MAX - BASE_LV);
+      for (let u = 0; u < js.length; u++) if (c[u]) slack += slackOf(u);
+      if (left <= slack) res.push(c.slice());
+      return;
+    }
+    const hi = used < LINES ? Math.min(LINE_MAX, Math.max(0, need[js[t]])) : 0;
+    for (let v = hi; v >= 0; v--) { c[t] = v; rec(t + 1, used + (v ? 1 : 0), sum + v); }
+    c[t] = 0;
+  })(0, 0, 0);
+  return res.sort((x, y) => hardCost(x) - hardCost(y));
+}
+function feasible(cls, wanted, req, stats, owned = {}, hardBudget = Infinity) {
+  const W = req.length, rk = cardRank(cls, owned);
   const order = cls.cards.map((c, i) => i).filter(i => cls.cards[i].pool.length >= LINES)
-    .sort((x, y) => (owned[x] ? 0 : 1) - (owned[y] ? 0 : 1) || cls.cards[x].pool.length - cls.cards[y].pool.length);
+    .sort((x, y) => rk(x) - rk(y) || cls.cards[x].pool.length - cls.cards[y].pool.length);
   const steps = order.map(i => {
     if (owned[i]) {
       const js = [...Array(W).keys()].filter(j => req[j] > 0 && owned[i].some(o => o.lines.some(l => l.key === wanted[j].skill.key)));
@@ -681,7 +706,7 @@ function feasible(cls, wanted, req, stats, owned = {}) {
     }
     const js = [...Array(W).keys()].filter(j => req[j] > 0 && cls.cards[i].keys.has(wanted[j].skill.key));
     const maxJ = new Array(W).fill(0); js.forEach(j => maxJ[j] = LINE_MAX);
-    return { i, js, list: cardOptions(js, req), maxJ, tot: js.length ? CARD_TOTAL - (LINES - Math.min(LINES, js.length)) : 0 };
+    return { i, js, list: cardOptions(js, req), maxJ, tot: js.length ? CARD_TOTAL - (LINES - Math.min(LINES, js.length)) : 0, hard: isHard(cls.cards[i]) };
   });
   const P = steps.length;
   const sufSkill = Array.from({ length: P + 1 }, () => new Array(W).fill(0)), sufTot = new Array(P + 1).fill(0);
@@ -690,6 +715,7 @@ function feasible(cls, wanted, req, stats, owned = {}) {
     sufTot[p] = sufTot[p + 1] + steps[p].tot;
   }
   const need = req.slice(), pick = new Array(P), failed = new Set();
+  let hardUsed = 0;
   function dfs(p) {
     if (need.every(x => x <= 0)) return true;
     if (p === P) return false;
@@ -697,17 +723,20 @@ function feasible(cls, wanted, req, stats, owned = {}) {
     let tot = 0;
     for (let j = 0; j < W; j++) { if (need[j] > sufSkill[p][j]) return false; tot += Math.max(0, need[j]); }
     if (tot > sufTot[p]) return false;
-    const key = p + '|' + need.map(x => Math.max(0, x)).join(',');
+    const key = p + '|' + need.map(x => Math.max(0, x)).join(',') + (hardBudget < Infinity ? '|' + hardUsed : '');
     if (failed.has(key)) return false;
-    const { js, list } = steps[p], seen = new Set();
+    const { js } = steps[p], seen = new Set();
+    const list = steps[p].hard ? hardOptions(js, need, wanted) : steps[p].list;
     for (const a of list) {
       const cap = js.map((j, t) => Math.min(a[t], Math.max(0, need[j])));
       const ck = cap.join(',');
       if (seen.has(ck)) continue;
       seen.add(ck);
-      js.forEach((j, t) => need[j] -= cap[t]); pick[p] = a;
+      const cost = steps[p].hard ? hardCost(cap) : 0;
+      if (hardUsed + cost > hardBudget) continue;
+      js.forEach((j, t) => need[j] -= cap[t]); pick[p] = steps[p].hard ? cap : a; hardUsed += cost;
       if (dfs(p + 1)) return true;
-      js.forEach((j, t) => need[j] += cap[t]);
+      js.forEach((j, t) => need[j] += cap[t]); hardUsed -= cost;
     }
     pick[p] = null;
     if (!list.length && dfs(p + 1)) return true;
@@ -736,8 +765,17 @@ function solveSkills(cls, wanted, owned = {}) {
   for (let j = 0; j < W; j++) levels[j] = raise(levels, j, 0, mins[j]);
   const minsOk = levels.every((v, j) => v >= mins[j]);
   for (let j = 0; j < W; j++) levels[j] = raise(levels, j, levels[j], cap[j]);
-  stats.nodes = 0;
-  const plan = feasible(cls, wanted, levels, stats, owned) || {};
+  let plan = null;
+  const maxHard = HARD.size * hardCost(new Array(LINES).fill(LINE_MAX));
+  let lo = 0, hi = maxHard;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    stats.nodes = 0;
+    const p = feasible(cls, wanted, levels, stats, owned, mid);
+    if (p) { plan = p; hi = mid; } else lo = mid + 1;
+  }
+  if (!plan || lo === maxHard) { stats.nodes = 0; plan = feasible(cls, wanted, levels, stats, owned, lo); }
+  if (!plan) { stats.nodes = 0; plan = feasible(cls, wanted, levels, stats, owned) || {}; }
 
   const tot = new Array(W).fill(0), room = j => cap[j] - tot[j];
   const ownedCards = {};
@@ -753,18 +791,32 @@ function solveSkills(cls, wanted, owned = {}) {
     });
     ownedCards[i] = { name: c.name, lines, owned: o.n, ownedOf: owned[i].length };
   });
-  const cards = cls.cards.map((c, i) => {
-    if (c.pool.length < LINES) return null;
-    if (ownedCards[i]) return ownedCards[i];
+  const base = {};
+  const place = i => {
     const p = plan[i], lines = [];
     if (p && p.a) p.js.forEach((j, t) => {
       const lv = Math.min(p.a[t], room(j));
       if (lv >= BASE_LV) { lines.push({ key: wanted[j].skill.key, name: wanted[j].skill.name, lv, j }); tot[j] += lv; }
     });
+    base[i] = lines;
+  };
+  const build = i => {
+    const c = cls.cards[i];
+    if (c.pool.length < LINES) return null;
+    if (ownedCards[i]) return ownedCards[i];
+    const hard = isHard(c), lines = base[i];
     const taken = new Set(lines.map(l => l.key));
+    const fits = () => {
+      const free = LINES - lines.length;
+      const left = CARD_TOTAL - lines.reduce((s, l) => s + l.lv, 0) - free * BASE_LV;
+      const capa = lines.reduce((s, l) => s + Math.max(0, Math.min(LINE_MAX - l.lv, room(l.j))), 0) + free * (LINE_MAX - BASE_LV);
+      return left <= capa;
+    };
     wanted.forEach((w, j) => {
       if (lines.length < LINES && c.keys.has(w.skill.key) && !taken.has(w.skill.key) && room(j) >= BASE_LV) {
-        lines.push({ key: w.skill.key, name: w.skill.name, lv: BASE_LV, j }); tot[j] += BASE_LV; taken.add(w.skill.key);
+        lines.push({ key: w.skill.key, name: w.skill.name, lv: BASE_LV, j }); tot[j] += BASE_LV;
+        if (fits()) taken.add(w.skill.key);
+        else { lines.pop(); tot[j] -= BASE_LV; }
       }
     });
     const blocked = new Set(wanted.filter((w, j) => room(j) < 1).map(w => w.skill.key));
@@ -772,7 +824,8 @@ function solveSkills(cls, wanted, owned = {}) {
     if (others.length < LINES - lines.length) others = c.pool.filter(l => !taken.has(l.key)).map(l => l.name);
     while (lines.length < LINES) lines.push({ name: null, lv: BASE_LV, others });
     let left = CARD_TOTAL - lines.reduce((s, l) => s + l.lv, 0);
-    const order = [...lines.filter(l => l.name).sort((a, b) => a.j - b.j), ...lines.filter(l => !l.name)];
+    const named = lines.filter(l => l.name).sort((a, b) => a.j - b.j), free = lines.filter(l => !l.name);
+    const order = hard ? [...free, ...named] : [...named, ...free];
     for (const l of order) {
       const add = Math.min(left, LINE_MAX - l.lv, l.name ? room(l.j) : Infinity);
       if (add > 0) { l.lv += add; left -= add; if (l.name) tot[l.j] += add; }
@@ -783,7 +836,12 @@ function solveSkills(cls, wanted, owned = {}) {
       l.lv += add; left -= add; if (l.name) tot[l.j] += add;
     }
     return { name: c.name, lines };
-  });
+  };
+  const rk = cardRank(cls, owned), cards = new Array(cls.cards.length).fill(null);
+  const seq = cls.cards.map((c, i) => i).filter(i => cls.cards[i].pool.length >= LINES && !ownedCards[i]).sort((x, y) => rk(x) - rk(y) || x - y);
+  seq.forEach(place);
+  cls.cards.forEach((c, i) => { if (ownedCards[i]) cards[i] = ownedCards[i]; });
+  seq.forEach(i => cards[i] = build(i));
   return { levels, totals: tot, cards, mins, cap, minsOk, limited: stats.limited };
 }
 
