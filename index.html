@@ -583,6 +583,8 @@ const NODE_LIMIT = 400000;
 let CLS = null;
 state.skills = state.skills || {};
 
+const CARD_ORDER = ['chalice', 'parchment', 'compass', 'bell', 'mirror', 'scales', 'key', 'hourglass', 'dice', 'lantern'];
+const byName = (a, b) => a.name.localeCompare(b.name);
 function parseClass(text) {
   const warnings = [], cards = [];
   let cur = null;
@@ -614,6 +616,11 @@ function parseClass(text) {
     }
   });
   const known = DATA ? DATA.cards.map(c => c.name.toLowerCase()) : null;
+  const rank = c => {
+    const i = (known || CARD_ORDER).indexOf(c.name.toLowerCase());
+    return i < 0 ? Infinity : i;
+  };
+  cards.sort((a, b) => rank(a) - rank(b));
   cards.forEach(c => {
     const seen = new Set();
     c.pool = c.pool.filter(l => !seen.has(l.key) && seen.add(l.key));
@@ -818,7 +825,7 @@ function renderOwned() {
     const slots = o.lines.map(([nm, lv], t) => `<span class="oslot"><select data-olv="${k},${t}" title="Level">${
       Array.from({ length: LINE_MAX }, (_, v) => `<option value="${v + 1}" ${+lv === v + 1 ? 'selected' : ''}>+${v + 1}</option>`).join('')
     }</select><select data-osk="${k},${t}" title="Skill"><option value="">— other skill —</option>${
-      c.pool.map(l => `<option value="${esc(l.name)}" ${l.name === nm ? 'selected' : ''}>${esc(l.name)}</option>`).join('')
+      c.pool.slice().sort(byName).map(l => `<option value="${esc(l.name)}" ${l.name === nm ? 'selected' : ''}>${esc(l.name)}</option>`).join('')
     }</select></span>`).join('');
     return `<div class="orow"><select data-ocard="${k}" title="Card">${
       types.map(x => `<option value="${esc(x.name)}" ${x.name === c.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')
