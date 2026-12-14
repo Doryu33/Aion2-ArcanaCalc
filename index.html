@@ -138,7 +138,26 @@
   .clsbar select { width:100%; }
   .clsbar #clsInfo { grid-column:1/-1; }
 
+  .ownhead { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .ownhead h2 { margin:0; }
+  .ownhead label { display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; font-size:13px; color:var(--mut); }
+  .ownhead label:has(input:checked) { color:var(--acc); }
+  .ownhead input, .oadd input { accent-color:var(--acc); margin:0; cursor:pointer; }
+  .orow { display:grid; grid-template-columns:130px 1fr 48px 28px; gap:10px; align-items:center; padding:6px 8px; border-radius:8px; background:#232633; margin-bottom:6px; }
+  .orow > select { width:100%; }
+  .oslots { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px 10px; }
+  .oslot { display:flex; gap:4px; min-width:0; }
+  .oslot select { padding:2px 4px; font-size:13px; }
+  .oslot select:last-child { flex:1; min-width:0; }
+  .osum { text-align:right; font-variant-numeric:tabular-nums; }
+  .orow button { width:28px; height:26px; padding:0; border-radius:6px; }
+  .owarn { grid-column:1/-1; font-size:12px; }
+  .oadd { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px; }
+  .oadd button { border-radius:8px; }
+  .ctag { display:block; font-size:11px; font-weight:400; color:var(--acc); }
+  .ctag.new { color:var(--mut); }
   @media (max-width:800px) {
+    .orow { grid-template-columns:1fr 48px 28px; } .oslots { grid-column:1/-1; grid-row:2; grid-template-columns:repeat(2, minmax(0, 1fr)); }
     main, .pane { grid-template-columns:1fr; }
     .lines { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .clsbar { grid-template-columns:auto 1fr; } .clsbar > span { grid-column:1/-1; }
@@ -198,6 +217,11 @@
   </section>
 
   <section class="full">
+    <div class="ownhead"><h2>Owned arcana</h2><label><input type="checkbox" id="useOwn" data-useown="1">Use the arcana I already own</label></div>
+    <div id="ownBody"></div>
+  </section>
+
+  <section class="full">
     <h2>3. Enchantment plan</h2>
     <div id="skResult"></div>
   </section>
@@ -218,7 +242,8 @@ const B64 = {
 function buildCode() {
   const r = Object.fromEntries(Object.entries(state.req || {}).filter(([, q]) => q));
   const k = ((state.skills || {})[state.cls] || []).map(w => [w.name, w.min || 0, w.max || 0]);
-  return B64.enc(JSON.stringify({ v: 1, r, p: state.prio || [], m: state.must || [], c: state.cls || '', k, t: state.tab || 'sets' }));
+  return B64.enc(JSON.stringify({ v: 1, r, p: state.prio || [], m: state.must || [], c: state.cls || '', k, t: state.tab || 'sets',
+    u: state.useOwned ? 1 : 0, o: state.useOwned ? ((state.owned || {})[state.cls] || []).map(o => [o.card, o.lines]) : [] }));
 }
 function applyCode(code) {
   const o = JSON.parse(B64.dec(String(code).trim().replace(/^.*#b=/, '')));
@@ -231,6 +256,8 @@ function applyCode(code) {
   if (o.c) {
     state.cls = o.c;
     state.skills[o.c] = (o.k || []).map(([name, min, max]) => ({ name, min: min || 0, max: max || 0 }));
+    state.useOwned = !!o.u;
+    if (o.u) { state.owned = state.owned || {}; state.owned[o.c] = (o.o || []).map(([card, lines]) => ({ card, lines })); }
   }
   save();
 }
@@ -626,19 +653,34 @@ function cardOptions(js, req) {
   return res.sort((x, y) => y.reduce((s, v) => s + v, 0) - x.reduce((s, v) => s + v, 0));
 }
 
-function feasible(cls, wanted, req, stats) {
+function ownedVector(o, wanted, js) {
+  const a = js.map(j => (o.lines.find(l => l.key === wanted[j].skill.key) || { lv: 0 }).lv);
+  a.o = o.idx;
+  return a;
+}
+function feasible(cls, wanted, req, stats, owned = {}) {
   const W = req.length;
   const order = cls.cards.map((c, i) => i).filter(i => cls.cards[i].pool.length >= LINES)
-    .sort((x, y) => cls.cards[x].pool.length - cls.cards[y].pool.length);
+    .sort((x, y) => (owned[x] ? 0 : 1) - (owned[y] ? 0 : 1) || cls.cards[x].pool.length - cls.cards[y].pool.length);
   const steps = order.map(i => {
+    if (owned[i]) {
+      const js = [...Array(W).keys()].filter(j => req[j] > 0 && owned[i].some(o => o.lines.some(l => l.key === wanted[j].skill.key)));
+      const list = owned[i].map(o => ownedVector(o, wanted, js))
+        .sort((x, y) => { for (let t = 0; t < js.length; t++) if (x[t] !== y[t]) return y[t] - x[t]; return 0; });
+      const maxJ = new Array(W).fill(0);
+      js.forEach((j, t) => maxJ[j] = Math.max(...list.map(a => a[t])));
+      const tot = Math.max(...list.map(a => a.reduce((x, y) => x + y, 0)));
+      return { i, js, list, maxJ, tot, own: true };
+    }
     const js = [...Array(W).keys()].filter(j => req[j] > 0 && cls.cards[i].keys.has(wanted[j].skill.key));
-    return { i, js, list: cardOptions(js, req) };
+    const maxJ = new Array(W).fill(0); js.forEach(j => maxJ[j] = LINE_MAX);
+    return { i, js, list: cardOptions(js, req), maxJ, tot: js.length ? CARD_TOTAL - (LINES - Math.min(LINES, js.length)) : 0 };
   });
   const P = steps.length;
   const sufSkill = Array.from({ length: P + 1 }, () => new Array(W).fill(0)), sufTot = new Array(P + 1).fill(0);
   for (let p = P - 1; p >= 0; p--) {
-    for (let j = 0; j < W; j++) sufSkill[p][j] = sufSkill[p + 1][j] + (steps[p].js.includes(j) ? LINE_MAX : 0);
-    sufTot[p] = sufTot[p + 1] + (steps[p].js.length ? CARD_TOTAL - (LINES - Math.min(LINES, steps[p].js.length)) : 0);
+    for (let j = 0; j < W; j++) sufSkill[p][j] = sufSkill[p + 1][j] + steps[p].maxJ[j];
+    sufTot[p] = sufTot[p + 1] + steps[p].tot;
   }
   const need = req.slice(), pick = new Array(P), failed = new Set();
   function dfs(p) {
@@ -667,11 +709,11 @@ function feasible(cls, wanted, req, stats) {
   }
   if (!dfs(0)) return null;
   const out = {};
-  steps.forEach((s, p) => out[s.i] = { js: s.js, a: pick[p] || null });
+  steps.forEach((s, p) => out[s.i] = { js: s.js, a: pick[p] || null, o: s.own ? (pick[p] || s.list[0]).o : null });
   return out;
 }
 
-function solveSkills(cls, wanted) {
+function solveSkills(cls, wanted, owned = {}) {
   const stats = { nodes: 0, limited: false }, W = wanted.length;
   const cap = wanted.map(w => Math.min(w.max || Infinity, skillMax(w.skill)));
   const mins = wanted.map((w, j) => Math.min(w.min || 0, cap[j]));
@@ -679,7 +721,7 @@ function solveSkills(cls, wanted) {
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2), req = levels.slice();
       req[j] = mid; stats.nodes = 0;
-      if (feasible(cls, wanted, req, stats)) lo = mid; else hi = mid - 1;
+      if (feasible(cls, wanted, req, stats, owned)) lo = mid; else hi = mid - 1;
     }
     return lo;
   };
@@ -688,11 +730,25 @@ function solveSkills(cls, wanted) {
   const minsOk = levels.every((v, j) => v >= mins[j]);
   for (let j = 0; j < W; j++) levels[j] = raise(levels, j, levels[j], cap[j]);
   stats.nodes = 0;
-  const plan = feasible(cls, wanted, levels, stats) || {};
+  const plan = feasible(cls, wanted, levels, stats, owned) || {};
 
   const tot = new Array(W).fill(0), room = j => cap[j] - tot[j];
+  const ownedCards = {};
+  cls.cards.forEach((c, i) => {
+    if (c.pool.length < LINES || !owned[i]) return;
+    const idx = plan[i] && plan[i].o !== null && plan[i].o !== undefined ? plan[i].o : owned[i][0].idx;
+    const o = owned[i].find(x => x.idx === idx) || owned[i][0];
+    const lines = o.all.map(l => {
+      if (!l.name) return { name: null, lv: l.lv, others: [], own: true };
+      const j = wanted.findIndex(w => w.skill.key === l.key);
+      if (j >= 0) tot[j] += l.lv;
+      return { key: l.key, name: l.name, lv: l.lv, j: j >= 0 ? j : null, own: true };
+    });
+    ownedCards[i] = { name: c.name, lines, owned: o.n, ownedOf: owned[i].length };
+  });
   const cards = cls.cards.map((c, i) => {
     if (c.pool.length < LINES) return null;
+    if (ownedCards[i]) return ownedCards[i];
     const p = plan[i], lines = [];
     if (p && p.a) p.js.forEach((j, t) => {
       const lv = Math.min(p.a[t], room(j));
@@ -722,6 +778,55 @@ function solveSkills(cls, wanted) {
     return { name: c.name, lines };
   });
   return { levels, totals: tot, cards, mins, cap, minsOk, limited: stats.limited };
+}
+
+function curOwned() { state.owned = state.owned || {}; return (state.owned[state.cls] = state.owned[state.cls] || []); }
+const ownTypes = () => CLS ? CLS.cards.filter(c => c.pool.length >= LINES) : [];
+const blankOwned = card => ({ card, lines: Array.from({ length: LINES }, () => ['', BASE_LV]) });
+function ownedMap() {
+  const out = {}, n = {};
+  if (!state.useOwned || !CLS) return out;
+  curOwned().forEach((o, idx) => {
+    const ci = CLS.cards.findIndex(c => c.name === o.card && c.pool.length >= LINES);
+    if (ci < 0) return;
+    const all = o.lines.map(([name, lv]) => {
+      const l = name ? CLS.cards[ci].pool.find(x => x.name === name) : null;
+      return { name: l ? l.name : '', key: l ? l.key : '', lv: Math.min(LINE_MAX, Math.max(BASE_LV, +lv || BASE_LV)) };
+    });
+    const seen = new Set();
+    n[ci] = (n[ci] || 0) + 1;
+    (out[ci] = out[ci] || []).push({ idx, n: n[ci], all, lines: all.filter(l => l.name && !seen.has(l.key) && seen.add(l.key)) });
+  });
+  return out;
+}
+function renderOwned() {
+  const on = !!state.useOwned;
+  $('useOwn').checked = on;
+  if (!on || !CLS) {
+    $('ownBody').innerHTML = '<p class="mut">Tick the box to enter the arcana you already own: the plan keeps them as they are and only suggests the missing cards.</p>';
+    return;
+  }
+  const types = ownTypes();
+  const rows = curOwned().map((o, k) => {
+    const c = types.find(x => x.name === o.card) || types[0];
+    const sum = o.lines.reduce((s, [, lv]) => s + (+lv || BASE_LV), 0);
+    const names = o.lines.map(([nm]) => nm).filter(Boolean);
+    const warn = [
+      sum > CARD_TOTAL ? `${sum} levels: a +5 card has ${CARD_TOTAL} at most.` : '',
+      names.length !== new Set(names).size ? 'The same skill appears twice on this card.' : ''
+    ].filter(Boolean).join(' ');
+    const slots = o.lines.map(([nm, lv], t) => `<span class="oslot"><select data-olv="${k},${t}" title="Level">${
+      Array.from({ length: LINE_MAX }, (_, v) => `<option value="${v + 1}" ${+lv === v + 1 ? 'selected' : ''}>+${v + 1}</option>`).join('')
+    }</select><select data-osk="${k},${t}" title="Skill"><option value="">— other skill —</option>${
+      c.pool.map(l => `<option value="${esc(l.name)}" ${l.name === nm ? 'selected' : ''}>${esc(l.name)}</option>`).join('')
+    }</select></span>`).join('');
+    return `<div class="orow"><select data-ocard="${k}" title="Card">${
+      types.map(x => `<option value="${esc(x.name)}" ${x.name === c.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')
+    }</select><div class="oslots">${slots}</div><span class="mut osum" title="Levels on the card">${sum}/${CARD_TOTAL}</span><button data-orm="${k}" title="Remove">✕</button>${
+      warn ? `<div class="ko owarn">${esc(warn)}</div>` : ''}</div>`;
+  }).join('');
+  $('ownBody').innerHTML = `${rows || '<p class="mut">No owned arcana yet.</p>'}
+    <div class="oadd"><button data-oadd="1">+ Add an owned arcana</button><span class="mut">Several cards of the same type: the best one is used. Card types left empty get a new +5 card in the plan.</span></div>`;
 }
 
 function curSkills() { return (state.skills[state.cls] = state.skills[state.cls] || []); }
@@ -759,10 +864,12 @@ function renderSkills() {
       Array.from({ length: skillMax(s) }, (_, k) => `<option value="${k+1}" ${cur === k+1 ? 'selected' : ''}>${label} +${k+1}</option>`)).join('');
     return `<li><span class="pnum">${i + 1}.</span><span class="pname">${ic(s.name)}<b>${esc(s.name)}</b><span class="stat">${esc(cardNames(s))}</span></span><span class="pctl"><select data-smin="${i}" title="Minimum level">${opts(w.min, 'min —', 'min')}</select><select data-smax="${i}" title="Maximum level">${opts(w.max, 'max', 'max')}</select><button data-sup="${i}">↑</button><button data-sdown="${i}">↓</button><button data-srm="${i}">✕</button></span></li>`;
   }).join('');
+  renderOwned();
 
   if (!list.length) { $('skResult').innerHTML = '<p class="mut">Add at least one skill.</p>'; return; }
   const wanted = list.map(w => ({ ...w, skill: find(w.name) }));
-  const res = solveSkills(CLS, wanted);
+  const owned = ownedMap(), hasOwned = Object.keys(owned).length > 0;
+  const res = solveSkills(CLS, wanted, owned);
   SKVIEW = { cls: state.cls, wanted, res };
 
   const summary = wanted.map((w, j) => {
@@ -776,15 +883,21 @@ function renderSkills() {
   const rows = res.cards.filter(Boolean).map(c => {
     const lines = c.lines.map(l => l.name
       ? `<span title="${esc(l.name)}"><span class="lv ${l.lv > 1 ? 'hi' : ''}">+${l.lv}</span>${ic(l.name)}<b>${esc(l.name)}</b></span>`
+      : l.own ? `<span><span class="lv">+${l.lv}</span><span class="free">other</span></span>`
       : `<span title="${esc(l.others.join(', '))}"><span class="lv">+${l.lv}</span><span class="free">any</span></span>`).join('');
-    return `<tr><td><b>${esc(c.name)}</b></td><td><div class="lines">${lines}</div></td></tr>`;
+    const tag = !hasOwned ? '' : c.owned
+      ? `<span class="ctag" title="${c.ownedOf > 1 ? `Best of your ${c.ownedOf} owned ${esc(c.name)} cards` : ''}">owned${c.ownedOf > 1 ? ` #${c.owned}` : ''}</span>`
+      : '<span class="ctag new">new +5</span>';
+    return `<tr><td><b>${esc(c.name)}</b>${tag}</td><td><div class="lines">${lines}</div></td></tr>`;
   }).join('');
 
   $('skResult').innerHTML = `
-    <div class="status ${allOk ? 'ok' : 'bad'}">${allOk ? 'All minimum levels are reached.' : 'Some minimum levels are impossible: here is the best possible, in priority order.'}</div>
+    <div class="status ${allOk ? 'ok' : 'bad'}">${allOk ? 'All minimum levels are reached.' : hasOwned
+      ? 'Some minimum levels cannot be reached with your owned arcana: here is the best possible, in priority order.'
+      : 'Some minimum levels are impossible: here is the best possible, in priority order.'}</div>
     ${res.limited ? '<p class="mut">⚠ Search stopped early (too many combinations): the result may be slightly sub-optimal.</p>' : ''}
     <ul class="kv sumgrid">${summary}</ul>
-    <h2 class="sub">Lines to aim for per card (+5 card)</h2>
+    <h2 class="sub">${hasOwned ? 'Lines per card (owned cards as they are, new cards to aim for)' : 'Lines to aim for per card (+5 card)'}</h2>
     <table><colgroup><col class="c1"><col></colgroup>${rows}</table>
     <p class="mut note">"any": any other skill of that card (hover for the list).</p>`;
 }
@@ -806,6 +919,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset, list = CLS ? curSkills() : [];
   if (d.tab) { state.tab = d.tab; save(); showTab(); return; }
+  if (d.oadd) { const t = ownTypes(); if (!t.length) return; curOwned().push(blankOwned(t[0].name)); save(); renderSkills(); return; }
+  if (d.orm !== undefined) { curOwned().splice(+d.orm, 1); save(); renderSkills(); return; }
   if (d.sadd) list.push({ name: d.sadd, min: 0, max: 0 });
   else if (d.srm) list.splice(+d.srm, 1);
   else if (d.sup && +d.sup > 0) { const i = +d.sup; [list[i-1], list[i]] = [list[i], list[i-1]]; }
@@ -819,6 +934,13 @@ document.addEventListener('change', e => {
     state.must = state.must.filter(x => x !== d.must);
     if (e.target.checked) state.must.push(d.must);
     save(); renderAll(); return;
+  }
+  if (d.useown) { state.useOwned = e.target.checked; save(); renderSkills(); return; }
+  if (d.ocard !== undefined) { const o = curOwned()[+d.ocard]; o.card = e.target.value; o.lines.forEach(l => l[0] = ''); save(); renderSkills(); return; }
+  if (d.osk !== undefined || d.olv !== undefined) {
+    const [k, t] = (d.osk ?? d.olv).split(',').map(Number);
+    curOwned()[k].lines[t][d.osk !== undefined ? 0 : 1] = d.osk !== undefined ? e.target.value : v;
+    save(); renderSkills(); return;
   }
   if (d.smin === undefined && d.smax === undefined) return;
   const w = curSkills()[+(d.smin ?? d.smax)];
@@ -854,7 +976,11 @@ async function makeImage() {
   const deco = await loadImg('assets/cards/_decoration.png');
   const cardImgs = sv ? await Promise.all(sv.cards.map(c => loadImg(c.set ? `assets/cards/${encodeURIComponent(c.name + '_' + c.set)}.png` : null))) : [];
   const icons = {};
-  if (kv) await Promise.all(kv.wanted.map(async w => { icons[w.skill.key] = await loadImg(iconSrc(kv.cls, w.skill.name)); }));
+  if (kv) {
+    const names = new Map(kv.wanted.map(w => [w.skill.key, w.skill.name]));
+    kvCards.forEach(c => c.lines.forEach(l => { if (l.name && l.key) names.set(l.key, l.name); }));
+    await Promise.all([...names].map(async ([k, n]) => { icons[k] = await loadImg(iconSrc(kv.cls, n)); }));
+  }
 
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -911,7 +1037,10 @@ async function makeImage() {
     kvCards.forEach((c, r) => {
       const yy = y + r * rowH;
       box(P - 10, yy, W - 2 * P + 20, rowH - 4, 8, r % 2 ? C.bg : C.panel);
-      text(c.name, P, yy + 10, `700 14px ${F}`, C.txt);
+      if (c.owned) {
+        text(c.name, P, yy + 3, `700 14px ${F}`, C.txt);
+        text('owned', P, yy + 19, `11px ${F}`, C.acc);
+      } else text(c.name, P, yy + 10, `700 14px ${F}`, C.txt);
       c.lines.forEach((l, t) => {
         const x = lx + t * lw, hi = l.name && l.lv > 1;
         box(x, yy + 7, 30, 20, 5, hi ? C.acc : C.chip);
@@ -920,7 +1049,7 @@ async function makeImage() {
           const ic = icons[l.key];
           if (ic) g.drawImage(ic, x + 36, yy + 7, 20, 20);
           text(l.name, x + 62, yy + 10, `600 14px ${F}`, C.txt, 'left', lw - 70);
-        } else text('any', x + 38, yy + 10, `italic 14px ${F}`, C.mut);
+        } else text(l.own ? 'other' : 'any', x + 38, yy + 10, `italic 14px ${F}`, C.mut);
       });
     });
     y += kvCards.length * rowH + 30;
