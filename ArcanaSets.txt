@@ -1,5 +1,5 @@
 Deities: Siel, Israphel, Yustiel, Marchutan, Vaizel, Triniel, Nezekan, Zikel, Kaisinel, Lumiel
-Sets: Vigor, Frenzy, Protected Soul, Indomitability, Magic Armor, Pure Blood, Punishment
+Sets: Vigor, Protected Soul, Indomitability, Magic Armor, Punishment
 
 Deity stats:
 - Siel: Combat Speed + Double Resist.
@@ -16,37 +16,33 @@ Deity stats:
 Set effects:
 - Vigor x2: +60 PvE Attack when HP is 70% or more
 - Vigor x4: +150 PvE Attack when HP is 70% or more
-- Frenzy x2: +50 PvE Attack
-- Frenzy x4: +5% Boss Damage Boost, +10% Boss Damage Tolerance when HP is 70% or less
 - Protected Soul x2: +5% Restoration
-- Protected Soul x4: +5% Weapon Damage Boost, grants a Protective Shield that blocks 10,000 damage for 5s when HP is 30% or less [Cooldown: 2min]
-- Indomitability x2: +5% Weapon Damage Tolerance
-- Indomitability x4: +5% Critical Damage Tolerance, +50% PvP Damage Tolerance for 5s when afflicted with Stun, Knockdown, Airborne, Grab, Frost, or Fear [Cooldown: 2min 30s]
+- Protected Soul x4: +10% Status Effect Resist, grants a Protective Shield that blocks 10,000 damage for 5s when HP is 30% or less [Cooldown: 2min]
+- Indomitability x2: +5% PvP Damage Tolerance
+- Indomitability x4: +50% PvP Damage Tolerance for 5s when afflicted with Stun, Knockdown, Airborne, Grab, Frost, or Fear, +1,000 Critical Resist [Cooldown: 2min 30s]
 - Magic Armor x2: Restores 1,500 MP when MP is 20% or less [Cooldown: 30s]
 - Magic Armor x4: +1,000 PvE Defense when MP is 50% or more
-- Pure Blood x2: +500 PvE Defense
-- Pure Blood x4: +5% Critical Damage Boost, +1,000 Defense when HP is 70% or less
 - Punishment x2: +5% Boss Damage Tolerance
-- Punishment x4: +60 PvE Attack, +10% PvE Damage Boost when HP is 70% or more
+- Punishment x4: +100 PvE Attack, +5% Boss Damage Boost when HP is 70% or more
 
 Chalice:
-- Siel: Vigor / Frenzy / Protected Soul / Indomitability
-- Israphel: Magic Armor / Pure Blood / Punishment
+- Siel: Vigor / Protected Soul / Indomitability
+- Israphel: Magic Armor / Punishment
 Parchment:
-- Yustiel: Vigor / Frenzy / Protected Soul / Indomitability
-- Marchutan: Magic Armor / Pure Blood / Punishment
+- Yustiel: Vigor / Protected Soul / Indomitability
+- Marchutan: Magic Armor / Punishment
 Compass:
-- Vaizel: Vigor / Frenzy / Protected Soul / Indomitability
-- Triniel: Magic Armor / Pure Blood / Punishment
+- Vaizel: Vigor / Protected Soul / Indomitability
+- Triniel: Magic Armor / Punishment
 Bell:
-- Nezekan: Vigor / Frenzy / Protected Soul / Indomitability
-- Zikel: Magic Armor / Pure Blood / Punishment
+- Nezekan: Vigor / Protected Soul / Indomitability
+- Zikel: Magic Armor / Punishment
 Mirror:
-- Kaisinel: Vigor / Frenzy / Protected Soul / Indomitability
-- Lumiel: Magic Armor / Pure Blood / Punishment
+- Kaisinel: Vigor / Protected Soul / Indomitability
+- Lumiel: Magic Armor / Punishment
 Scales:
-- Nezekan + Yustiel: Frenzy / Protected Soul
-- Zikel + Marchutan: Pure Blood / Punishment
+- Nezekan + Yustiel: Protected Soul
+- Zikel + Marchutan: Punishment
 - Yustiel + Zikel: Indomitability
 Key:
 - Punishment / Protected Soul / Indomitability

@@ -244,11 +244,14 @@ const B64 = {
   dec: s => atob(s.replace(/-/g, '+').replace(/_/g, '/'))
 };
 const CODE_V = 2;
+const CODE_SETS = ['Vigor', 'Frenzy', 'Protected Soul', 'Indomitability', 'Magic Armor', 'Pure Blood', 'Punishment'];
+const codeSets = data => [...CODE_SETS, ...data.sets.filter(s => !CODE_SETS.includes(s))];
+const cleanReq = () => { state.req = Object.fromEntries(Object.entries(state.req || {}).filter(([s]) => DATA.sets.includes(s))); };
 function buildCode() {
   const b = [CODE_V];
   b.push((state.tab === 'skills' ? 1 : 0) | (state.useOwned ? 2 : 0) | (state.ownProcs === false ? 0 : 4));
   const sets = DATA ? Object.entries(state.req || {}).filter(([s, q]) => q && DATA.sets.includes(s)) : [];
-  b.push(sets.length); sets.forEach(([s, q]) => b.push(DATA.sets.indexOf(s) << 1 | (q === 4 ? 1 : 0)));
+  b.push(sets.length); sets.forEach(([s, q]) => b.push(codeSets(DATA).indexOf(s) << 1 | (q === 4 ? 1 : 0)));
   const prio = DATA ? (state.prio || []).filter(d => DATA.divinities.includes(d)) : [];
   b.push(prio.length); prio.forEach(d => b.push(DATA.divinities.indexOf(d) | ((state.must || []).includes(d) ? 128 : 0)));
   const ci = CLS ? CLASSES.indexOf(state.cls) : -1;
@@ -286,7 +289,7 @@ async function applyCode(code) {
   if (bin[0] === '{') {
     const o = JSON.parse(decodeURIComponent(escape(bin)));
     if (!o || o.v !== 1) throw new Error('bad code');
-    applyLegacy(o); save(); return;
+    await DATA_P; applyLegacy(o); cleanReq(); save(); return;
   }
   const b = [...bin].map(c => c.charCodeAt(0));
   let i = 0;
@@ -296,7 +299,7 @@ async function applyCode(code) {
   const at = (arr, k) => { if (k >= arr.length) throw new Error('bad code'); return arr[k]; };
   const fl = nx();
   const req = {};
-  for (let n = nx(); n--;) { const v = nx(); req[at(data.sets, v >> 1)] = v & 1 ? 4 : 2; }
+  for (let n = nx(); n--;) { const v = nx(), s = at(codeSets(data), v >> 1); if (data.sets.includes(s)) req[s] = v & 1 ? 4 : 2; }
   const prio = [], must = [];
   for (let n = nx(); n--;) { const v = nx(), d = at(data.divinities, v & 127); prio.push(d); if (v & 128) must.push(d); }
   const ci = nx();
@@ -629,6 +632,7 @@ document.addEventListener('click', e => {
 function load(text) {
   DATA = parse(text);
   DATA.warnings.forEach(w => console.warn(w));
+  cleanReq();
   state.prio = state.prio.filter(d => DATA.divinities.includes(d));
   state.must = state.must.filter(d => state.prio.includes(d));
   renderAll();
