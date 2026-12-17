@@ -1,0 +1,57 @@
+Lines: Unique 4, Heroic 5, Crafted +1, Extended -1
+Skill chance: 20
+
+Stats: Attack, Critical Attack, Precision, Might, Intelligence, Dexterity, Constitution, Willpower, Accuracy, Critical Hit, Back Attack, Front Attack, Multi-Hit Chance, Weapon Damage Boost, Damage Boost, Critical Damage Boost, Combat Speed, Move Speed, Flight Power, Status Effect Chance, Attack Increase, Defense Increase, Double Chance, Perfect Chance, Endurance Penetration, HP, MP, Natural HP Regen, Natural MP Regen, Incoming Heal, Restoration, Endurance, Defense, Back Defense, Front Defense, Evasion, Block, Critical Hit Resist, Critical Damage Defense, Critical Damage Tolerance, Damage Tolerance, Weapon Damage Tolerance, Status Effect Resist, Perfect Resist, Double Resist, Multi-Hit Resist
+Bracelet stats: Justice [Nezekan], Freedom [Vaizel], Illusion [Kaisinel], Life [Yustiel], Time [Siel], Destruction [Zikel], Death [Triniel], Wisdom [Lumiel], Destiny [Marchutan], Space [Israphel]
+
+Pool Weapon:
+- Accuracy 8000, Critical Attack 8000, HP 8000, MP 8000
+- Precision 7000, Attack 7000, Critical Hit 7000, Back Attack 7000, Front Attack 7000, Block 7000
+- Might 6000, Multi-Hit Chance 6000
+- Weapon Damage Boost 4000, Status Effect Chance 4000, Combat Speed 4000
+- Damage Boost 2000
+
+Pool Armor:
+- Critical Damage Defense 6000, Critical Hit Resist 6000, Block 6000, Natural HP Regen 6000, Natural MP Regen 6000, HP 6000, MP 6000
+- Accuracy 5000, Critical Hit 5000, Defense 5000, Back Defense 5000, Front Defense 5000, Evasion 5000
+- Dexterity 4000, Constitution 4000, Willpower 4000, Attack 4000
+- Status Effect Resist 3000
+
+Pool Jewelry:
+- Natural HP Regen 10000, Natural MP Regen 10000
+- Critical Hit Resist 9000, Block 9000, HP 9000, MP 9000
+- Attack 6000, Accuracy 6000, Critical Hit 6000, Defense 6000, Evasion 6000, Flight Power 6000
+- Might 2000, Precision 2000, Intelligence 2000
+
+Piece Weapon: Weapon, active, extend
+Piece Guard: Weapon, active
+Piece Helm: Armor, passive
+- Incoming Heal 3000
+- Weapon Damage Tolerance 1200, Attack Increase 1200, Double Chance 1200, Endurance 1200, Perfect Resist 1200
+Piece Pauldrons: Armor, passive
+- Critical Damage Boost 3000
+- Defense Increase 1200, Double Chance 1200, Restoration 1200, Perfect Resist 1200, Endurance Penetration 1200
+Piece Top: Armor, passive
+- Damage Boost 3000
+- Weapon Damage Tolerance 1200, Defense Increase 1200, Perfect Chance 1200, Restoration 1200, Double Resist 1200
+Piece Gloves: Armor, passive
+- Combat Speed 3000
+- Multi-Hit Resist 1200, Defense Increase 1200, Perfect Chance 1200, Restoration 1200, Endurance Penetration 1200
+Piece Legs: Armor, passive
+- Damage Tolerance 3000
+- Multi-Hit Resist 1200, Attack Increase 1200, Perfect Chance 1200, Endurance 1200, Double Resist 1200
+Piece Shoes: Armor, passive
+- Move Speed 3000
+- Defense Increase 1200, Perfect Chance 1200, Restoration 1200, Perfect Resist 1200, Endurance Penetration 1200
+Piece Cloak: Armor, passive
+- Critical Damage Tolerance 3000
+- Weapon Damage Tolerance 1200, Attack Increase 1200, Double Chance 1200, Endurance 1200, Endurance Penetration 1200
+Piece Necklace: Jewelry, passive
+- Combat Speed 2000
+Piece Earring x2: Jewelry, passive
+- Move Speed 2000
+Piece Ring x2: Jewelry, active
+- Critical Hit Resist 9500, Block 9500, HP 9500, MP 9500
+Piece Bracelet x2: none
+- Justice [Nezekan] 10000, Freedom [Vaizel] 10000, Illusion [Kaisinel] 10000, Life [Yustiel] 10000, Time [Siel] 10000
+- Destruction [Zikel] 10000, Death [Triniel] 10000, Wisdom [Lumiel] 10000, Destiny [Marchutan] 10000, Space [Israphel] 10000

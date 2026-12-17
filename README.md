@@ -1,9 +1,10 @@
-# Aion 2 Arcana Calculator
+# AION 2 Min-Max Planner
 
-A small web tool to plan Arcana cards in **AION 2**:
+A small web tool to plan Arcana cards and gear traits in **AION 2**:
 
 - **Sets & Deities**: pick the set bonuses wanted (x2 / x4) and a deity priority order; the calculator finds which card should carry which set.
 - **Skills (enchantment)**: pick a class and the skills wanted, each with an optional minimum and maximum level; the calculator finds the best 4 lines to aim for on each card.
+- **Gear traits**: set the grade of each piece (Unique / Heroic, crafted, extended) and a priority list of stats, passives and actives; the calculator finds which traits to aim for on each piece.
 
 Live page: https://doryu33.github.io/Aion2-ArcanaCalc/
 
@@ -19,6 +20,12 @@ Live page: https://doryu33.github.io/Aion2-ArcanaCalc/
 - A skill's level is the sum over all cards.
 - Minimum levels are met first; each skill is then raised as high as possible, in priority order, up to its maximum.
 
+**Gear traits**
+- A Unique piece has 4 traits and a Heroic piece 5. Crafted adds 1, an extended weapon loses 1, and both can be combined.
+- A trait appears at most once per piece, and only on pieces that can roll it.
+- Minimums are met first; each trait is then placed on as many pieces as possible, in priority order, up to its maximum.
+- Trait values and roll chances are not taken into account.
+
 ## Data files
 
 The page reads plain text files, so the data can be updated without touching the code.
@@ -28,6 +35,7 @@ The page reads plain text files, so the data can be updated without touching the
 | `ArcanaSets.txt` | Deities, deity stats, sets, set effects, and which deity/set each card can have |
 | `classes/list.txt` | Classes shown in the class selector |
 | `classes/<Class>.txt` | Possible skills per card for that class (`Card: all` = every skill of the file) |
+| `gear.txt` | Gear pieces, trait counts, and which traits each piece can roll (with roll weights, currently unused) |
 | `assets/icons.json` | Skill icon paths per class |
 
 ## Running locally
